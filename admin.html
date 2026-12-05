@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel de administración</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+<style>
+.adm{max-width:520px;margin:0 auto;padding:clamp(40px,8vh,96px) 20px}
+.adm h1{font-size:44px;margin-bottom:8px}
+.box{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:22px;margin-top:26px;display:grid;gap:16px}
+.f{display:grid;gap:6px}.f span{font-size:14px;color:var(--mute)}
+.f input{font-size:16px;padding:12px 14px;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.sw b{font-weight:400;font-size:18px}.sw small{display:block;color:var(--mute);font-size:14px}
+.tg{appearance:none;width:54px;height:32px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.tg::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+.tg:checked{background:var(--acc)}.tg:checked::after{left:26px}
+.tg:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.err{color:#b3261e;font-size:15px;min-height:1.4em;margin:0}
+.warn{background:var(--stone);border-radius:10px;padding:14px 16px;font-size:15px}
+</style>
+</head>
+<body>
+<main class="adm">
+<a href="index.html" class="lbl" style="text-decoration:none">← Volver a la web</a>
+<h1 style="margin-top:18px">Panel</h1>
+<p class="lbl" style="margin:0">Entra con tu clave para editar la web.</p>
+
+<div class="warn" id="noApi" hidden style="margin-top:22px">Todavía no has pegado la dirección del script de Google en <b>js/config.js</b>. Puedes entrar y probar el modo edición, pero los cambios no se guardarán.</div>
+
+<form class="box" id="login">
+<label class="f"><span>Clave de administrador</span><input type="password" id="clave" autocomplete="current-password" required></label>
+<p class="err" id="err"></p>
+<button class="btn pri" type="submit" id="go">Entrar</button>
+</form>
+
+<section class="box" id="panel" hidden>
+<div class="sw"><div><b>Modo edición</b><small>Actívalo y haz clic en cualquier texto o foto de la web para cambiarlo.</small></div><input type="checkbox" class="tg" id="tg" aria-label="Modo edición"></div>
+<div class="row"><a class="btn pri" href="index.html" id="toSite">Ir a la web</a><a class="btn" id="sheet" href="#" target="_blank" rel="noopener" hidden>Abrir la hoja de cálculo</a><button class="btn" type="button" id="out">Cerrar sesión</button></div>
+<p class="lbl" style="margin:0">También puedes cambiar cualquier dato directamente en la hoja de Google Sheets: la web lo lee cada vez que alguien la abre.</p>
+</section>
+</main>
+<script src="js/config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),API=String((window.CONFIG||{}).API_URL||"").trim();
+const get=()=>{try{return JSON.parse(sessionStorage.getItem("web-admin")||"null")}catch{return null}};
+const set=v=>{try{v?sessionStorage.setItem("web-admin",JSON.stringify(v)):sessionStorage.removeItem("web-admin")}catch{}};
+$("noApi").hidden=!!API;
+function show(){const s=get();$("login").hidden=!!s;$("panel").hidden=!s;if(s){$("tg").checked=!!s.edit;$("toSite").textContent=s.edit?"Ir a la web y editar":"Ir a la web";if(/^https:\/\/docs\.google\.com\//.test(s.hoja||"")){$("sheet").href=s.hoja;$("sheet").hidden=false}}}
+$("login").addEventListener("submit",async e=>{
+ e.preventDefault();const clave=$("clave").value;$("err").textContent="";
+ if(!API){set({clave,edit:true});show();return}
+ $("go").disabled=true;$("go").textContent="Comprobando…";
+ try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({accion:"comprobar",clave})});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||"Clave incorrecta");
+  set({clave,edit:true,hoja:j.hoja||""});show();}
+ catch(err){$("err").textContent=err.message==="Failed to fetch"?"No se pudo conectar con el script de Google. Revisa la dirección en js/config.js.":err.message}
+ finally{$("go").disabled=false;$("go").textContent="Entrar"}
+});
+$("tg").addEventListener("change",()=>{const s=get();if(!s)return;s.edit=$("tg").checked;set(s);show()});
+$("out").addEventListener("click",()=>{set(null);$("clave").value="";show()});
+show();
+}
+</script>
+</body>
+</html>

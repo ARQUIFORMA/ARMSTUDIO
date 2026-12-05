@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudio de interiorismo</title>
+<meta name="description" content="Estudio de interiorismo: viviendas, hoteles, espacios corporativos y visualización 3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<header><div class="hd"><a class="logo" href="#inicio" id="logo" data-k="name">Estudio</a>
+<nav id="nav"><a href="#proyectos">Proyectos</a><a href="#estudio">Estudio</a><a href="#servicios">Servicios</a><a href="#contacto">Contacto</a></nav></div></header>
+
+<main id="site">
+<section class="hero" id="inicio"><div class="pic" id="heroPic" data-img="heroImg"></div><div class="cap"><div class="wrap" style="margin:0"><h1 id="heroTitle" data-k="heroTitle"></h1><p id="heroText" data-k="heroText"></p></div></div></section>
+<section class="band"><div class="wrap intro"><div class="lbl" id="introLbl" data-k="introLbl"></div><p id="intro" data-k="intro"></p></div></section>
+<section class="band" id="proyectos" style="padding-top:0"><div class="wrap">
+<div class="phead"><h2 id="projTitle" data-k="projTitle"></h2><div class="chips" id="chips"></div></div>
+<div class="grid" id="grid"></div></div></section>
+<section class="band" id="estudio" style="padding-top:0"><div class="wrap">
+<div class="about"><div class="pic" id="aboutPic" data-img="aboutImg"></div><div class="txt"><h2 id="aboutTitle" data-k="aboutTitle"></h2><p id="aboutText" data-k="aboutText"></p></div></div>
+<div class="team" id="team"></div></div></section>
+<section class="band svc" id="servicios"><div class="wrap"><h2 id="svcTitle" data-k="svcTitle"></h2><div class="svcs" id="svcs"></div></div></section>
+<section class="band ct" id="contacto"><div class="wrap">
+<h2 id="ctTitle" data-k="ctTitle"></h2><p style="margin:22px 0 0"><a class="big" id="ctMail" href="#contacto" data-k="email"></a></p>
+<div class="cgrid"><div><div class="lbl">Teléfono</div><div id="ctPhone" data-k="phone"></div></div><div><div class="lbl">Dirección</div><div id="ctAddr" data-k="address"></div></div><div><div class="lbl">Instagram</div><div id="ctIg" data-k="instagram"></div></div></div>
+<footer><span>© <span id="year"></span> <span id="footName"></span> · <span id="foot" data-k="footer"></span></span><span><span id="sampleNote"></span> <a href="admin.html" class="acc">Acceso</a></span></footer></div></section>
+</main>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="pName">
+<div class="ovbar"><span class="lbl" id="pCat"></span><span class="ovact"><button class="btn sm edonly danger" type="button" id="pDel">Eliminar proyecto</button><a class="btn" href="#proyectos">Cerrar</a></span></div>
+<div class="pic pcover" id="pCover"></div>
+<div class="band"><div class="wrap"><h2 id="pName" style="font-size:clamp(40px,6vw,76px);margin-bottom:36px"></h2>
+<div class="pmeta"><dl id="pDl"></dl><div class="d" id="pDesc"></div></div></div></div>
+<div class="band" style="padding-top:0"><div class="wrap gal" id="pGal"></div>
+<div class="wrap edonly" style="margin-top:16px"><label class="btn file">+ Añadir fotos a la galería<input type="file" accept="image/*" multiple id="galAdd"></label></div>
+<div class="wrap" style="display:flex;justify-content:space-between;gap:12px;margin-top:40px;flex-wrap:wrap"><a class="btn" id="pPrev" href="#proyectos">← Anterior</a><a class="btn" id="pNext" href="#proyectos">Siguiente →</a></div></div>
+</div>
+
+<div class="ebar" id="ebar" hidden>
+<span class="est" id="est">Modo edición: haz clic en un texto o una foto para cambiarlo.</span>
+<button class="btn sm" type="button" id="eUndo">Descartar</button>
+<button class="btn sm pri" type="button" id="eSave">Guardar cambios</button>
+<a class="btn sm" href="admin.html" id="eExit">Panel</a>
+</div>
+<input type="file" accept="image/*" id="imgPick" hidden>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
