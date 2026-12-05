@@ -8,7 +8,137 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/estilo.css">
+<style>
+/* VOICE: sereno, editorial, mucho aire; un estudio que deja hablar a sus espacios.
+   IDEA: un portfolio impreso de interiorismo: grandes láminas de fotografía, pies de foto discretos.
+   PICTURE: fotografía a sangre completa (o escenas ilustradas de estancias mientras no haya fotos).
+   COLOUR and TYPE: blanco cálido, tinta casi negra, piedra como apoyo, arcilla como acento; Cormorant para títulos, Jost para texto.
+   LAYOUT: cabecera fina, portada a sangre, declaración, rejilla de proyectos con filtros, estudio, servicios, banda oscura de contacto. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf7,#141311);--ink:light-dark(#1d1b18,#ece8e1);--mute:light-dark(#6f6961,#a59e94);
+--line:light-dark(#e3ded5,#2c2925);--stone:light-dark(#efebe4,#1d1b18);--acc:light-dark(#9a6a4b,#d29d7b);
+--deep:#1b1916;--on-deep:#efe9df;--card:light-dark(#fff,#1b1a17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16.5px/1.65 Jost,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(32px,4.4vw,52px)}h3{font-size:26px}
+a{color:inherit}img{display:block;max-width:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(48px,7vw,112px) max(5vw,16px)}
+.lbl{font-size:14px;color:var(--mute);font-weight:400}
+.pic{position:relative;overflow:hidden;background:var(--stone)}
+.pic>img,.pic>svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* cabecera */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:24px;padding:14px max(5vw,16px);max-width:1340px;margin:0 auto}
+.logo{font-family:"Cormorant Garamond",serif;font-size:26px;text-decoration:none;white-space:nowrap;margin-right:auto}
+nav{display:flex;gap:22px;overflow-x:auto}nav a{text-decoration:none;font-size:15px;white-space:nowrap;padding:8px 0;color:var(--mute)}nav a:hover{color:var(--ink)}
+#navPanel{color:var(--acc);font-weight:400}
+/* portada */
+.hero{position:relative;height:clamp(440px,80vh,860px)}
+.hero .pic{position:absolute;inset:0}
+.hero .cap{position:absolute;inset:auto 0 0 0;padding:clamp(28px,5vw,72px) max(5vw,16px);color:#fff;background:linear-gradient(transparent,rgba(15,12,10,.62))}
+.hero h1{font-size:clamp(44px,7vw,92px);max-width:14ch}
+.hero p{max-width:46ch;margin:14px 0 0;font-size:18px;opacity:.92}
+/* intro */
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:clamp(20px,5vw,80px)}
+.intro p{font-family:"Cormorant Garamond",serif;font-size:clamp(26px,3vw,38px);line-height:1.25;margin:0;text-wrap:pretty}
+/* proyectos */
+.phead{display:flex;flex-wrap:wrap;align-items:end;gap:20px;justify-content:space-between;margin-bottom:34px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:none;border-radius:99px;padding:9px 16px;min-height:44px;cursor:pointer;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:clamp(24px,3vw,44px) clamp(18px,2.4vw,32px)}
+.card{text-decoration:none;display:block}
+.card .pic{aspect-ratio:4/3}.card .pic>*{transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.card:hover .pic>*{transform:scale(1.035)}
+.card h3{margin-top:14px}.card .lbl{margin-top:2px}
+.empty{padding:40px 0;color:var(--mute)}
+/* estudio */
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:center}
+.about .pic{aspect-ratio:4/5}
+.about .txt p{margin:18px 0 0;max-width:60ch;white-space:pre-line}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:24px;margin-top:clamp(40px,6vw,80px)}
+.team .pic{aspect-ratio:1;border-radius:2px}.team h3{font-size:22px;margin-top:12px}
+/* servicios */
+.svc{background:var(--stone)}
+.svcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 36px;margin-top:36px}
+.svcs div{border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent);padding:20px 0}
+.svcs p{margin:8px 0 0;color:var(--mute)}
+/* contacto */
+.ct{background:var(--deep);color:var(--on-deep)}
+.ct h2{font-size:clamp(36px,6vw,76px)}
+.ct a.big{font-family:"Cormorant Garamond",serif;font-size:clamp(26px,3.6vw,44px);text-decoration:none;border-bottom:1px solid rgba(255,255,255,.3);overflow-wrap:anywhere}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:28px;margin-top:48px}
+.cgrid .lbl{color:#a39b8f}.cgrid div div{white-space:pre-line}
+footer{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-top:72px;padding-top:22px;border-top:1px solid rgba(255,255,255,.14);font-size:14px;color:#a39b8f}
+/* ficha de proyecto */
+.ov{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;display:none}
+.ov.on{display:block}
+.ovbar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px max(5vw,16px);background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);z-index:2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border:1px solid var(--line);background:var(--card);border-radius:99px;cursor:pointer;font-size:15px;text-decoration:none}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible,.chip:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pcover{aspect-ratio:16/8;max-height:78vh;width:100%}
+.pmeta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(20px,5vw,80px)}
+.pmeta dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-content:start}.pmeta dt{color:var(--mute)}.pmeta dd{margin:0}
+.pmeta .d{white-space:pre-line;max-width:64ch}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6vw,22px)}
+.gal .pic{aspect-ratio:4/3}.gal .pic:nth-child(3n+1){grid-column:1/-1;aspect-ratio:16/8}
+.note{font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;z-index:60;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:760px){.intro,.about,.pmeta{grid-template-columns:minmax(0,1fr)}.about .pic{aspect-ratio:4/3}.gal{grid-template-columns:minmax(0,1fr)}.hd{flex-wrap:wrap;gap:4px 20px}nav{width:100%}.pbar{top:96px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card .pic>*{transition:none}}
+/* acceso y modo edición */
+footer a.acc{color:inherit;opacity:.6;text-decoration:none}footer a.acc:hover{opacity:1}
+.edonly{display:none}body.editing .edonly{display:inline-flex}body.editing div.edonly{display:block}
+.ovact{display:flex;gap:8px;align-items:center}
+.btn.danger{color:#b3261e;border-color:color-mix(in srgb,#b3261e 35%,transparent)}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.file{position:relative;overflow:hidden;cursor:pointer}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+body.editing [data-k]{outline:1px dashed color-mix(in srgb,var(--acc) 70%,transparent);outline-offset:4px;border-radius:2px;cursor:text;min-width:2ch;min-height:1em}
+body.editing [data-k]:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+body.editing [data-k]:focus{outline:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+body.editing .hero [data-k]{outline-color:rgba(255,255,255,.75)}
+body.editing [data-k]:empty::before{content:"Escribe aquí";opacity:.45}
+body.editing{padding-bottom:84px}
+.imged{position:absolute;top:12px;right:12px;display:flex;gap:6px;z-index:3}
+.imged .btn{background:rgba(20,18,16,.78);color:#fff;border-color:transparent;backdrop-filter:blur(6px)}
+.hero .imged{top:auto;bottom:auto;top:16px}
+.gal .pic{position:relative}.gx{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:20px;cursor:pointer;z-index:2}
+.card.off{opacity:.5}
+.addcard{display:flex;align-items:center;justify-content:center;min-height:160px;width:100%;border:1.5px dashed var(--line);border-radius:4px;background:none;color:var(--mute);cursor:pointer;font-size:16px}
+.grid .addcard{aspect-ratio:4/3;min-height:0}.addcard:hover{border-color:var(--acc);color:var(--acc)}
+.tm .btn{margin-top:8px}.svcs .btn{margin-top:10px}
+.ebar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;width:min(880px,calc(100% - 24px));padding:10px 12px 10px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.ebar[hidden]{display:none}
+.ebar .est{margin-right:auto;font-size:14px;color:var(--mute)}
+.toast{bottom:96px}
+/* panel */
+.adm{position:fixed;inset:0;z-index:70;background:rgba(15,13,11,.55);backdrop-filter:blur(4px);display:none;overflow-y:auto;padding:max(4vh,16px) 16px}
+.adm.on{display:block}
+.admbox{max-width:540px;margin:0 auto;background:var(--bg);border-radius:18px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.admtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.admtop h2{font-size:40px}
+.ablk{display:grid;gap:14px;margin:8px 0 14px}.ablk[hidden]{display:none}.ablk p{margin:0}
+.adm .f{display:grid;gap:6px}.adm .f span{font-size:14px;color:var(--mute)}
+.adm .f input{font-size:16px;padding:12px 14px;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.sw b{font-weight:400;font-size:19px}.sw small{display:block;color:var(--mute);font-size:14px;line-height:1.45;margin-top:2px}
+.tg{appearance:none;-webkit-appearance:none;width:54px;height:32px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s;margin:0}
+.tg::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+.tg:checked{background:var(--acc)}.tg:checked::after{left:26px}.tg:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.err{color:#b3261e;font-size:15px;min-height:0}.err:empty{display:none}
+.fix{background:var(--stone);border-radius:12px;padding:14px 16px;font-size:15px}
+.lnk{background:none;border:0;padding:0;color:var(--acc);text-decoration:underline;cursor:pointer;font-size:inherit}
+.adm code{font-size:13px;background:var(--stone);padding:1px 5px;border-radius:4px}
+
+</style>
 </head>
 <body>
 <header><div class="hd"><a class="logo" href="#inicio" id="logo" data-k="name">Estudio</a>
@@ -27,7 +157,7 @@
 <section class="band ct" id="contacto"><div class="wrap">
 <h2 id="ctTitle" data-k="ctTitle"></h2><p style="margin:22px 0 0"><a class="big" id="ctMail" href="#contacto" data-k="email"></a></p>
 <div class="cgrid"><div><div class="lbl">Teléfono</div><div id="ctPhone" data-k="phone"></div></div><div><div class="lbl">Dirección</div><div id="ctAddr" data-k="address"></div></div><div><div class="lbl">Instagram</div><div id="ctIg" data-k="instagram"></div></div></div>
-<footer><span>© <span id="year"></span> <span id="footName"></span> · <span id="foot" data-k="footer"></span></span><span><span id="sampleNote"></span> <a href="admin.html" class="acc">Acceso</a></span></footer></div></section>
+<footer><span>© <span id="year"></span> <span id="footName"></span> · <span id="foot" data-k="footer"></span></span><span><span id="sampleNote"></span> <a href="#panel" class="acc">Acceso</a></span></footer></div></section>
 </main>
 
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="pName">
@@ -44,12 +174,349 @@
 <span class="est" id="est">Modo edición: haz clic en un texto o una foto para cambiarlo.</span>
 <button class="btn sm" type="button" id="eUndo">Descartar</button>
 <button class="btn sm pri" type="button" id="eSave">Guardar cambios</button>
-<a class="btn sm" href="admin.html" id="eExit">Panel</a>
+<a class="btn sm" href="#panel" id="eExit">Panel</a>
 </div>
 <input type="file" accept="image/*" id="imgPick" hidden>
+<div class="adm" id="adm" role="dialog" aria-modal="true" aria-labelledby="aTitle"><div class="admbox">
+<div class="admtop"><h2 id="aTitle">Panel</h2><a class="btn sm" href="#inicio">Cerrar</a></div>
+
+<form id="aConnect" class="ablk" hidden>
+<p><b>Primer paso:</b> conecta la web con tu hoja de Google. Pega aquí la dirección de tu script (la que termina en <code>/exec</code>).</p>
+<label class="f"><span>Dirección del script de Google</span><input id="aUrl" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" required></label>
+<p class="err" id="cErr"></p>
+<button class="btn pri" type="submit" id="cGo">Conectar</button>
+</form>
+
+<form id="aLogin" class="ablk" hidden>
+<label class="f"><span>Clave de administrador</span><input id="aPass" type="password" autocomplete="current-password" required></label>
+<p class="err" id="aErr"></p>
+<button class="btn pri" type="submit" id="aGo">Entrar</button>
+<p class="note">La clave es la que escribiste en la pestaña «Ajustes» de tu hoja.</p>
+</form>
+
+<div id="aIn" class="ablk" hidden>
+<div class="sw"><div><b>Modo edición</b><small>Con él activo, haz clic en cualquier texto o foto de la web para cambiarlo y pulsa «Guardar cambios».</small></div><input type="checkbox" class="tg" id="aTg" aria-label="Modo edición"></div>
+<div class="row"><a class="btn pri" href="#inicio">Ir a la web</a><a class="btn" id="aSheet" href="#" target="_blank" rel="noopener" hidden>Abrir la hoja de Google</a><button class="btn" type="button" id="aOut">Cerrar sesión</button></div>
+<div class="fix" id="aFix" hidden><b>Último paso para que todos vean tus datos:</b> descarga este archivo y súbelo a GitHub reemplazando el <code>index.html</code> anterior. Solo hace falta una vez.<br><button class="btn sm pri" type="button" id="aDl" style="margin-top:10px">Descargar index.html conectado</button></div>
+</div>
+<p class="note">Script conectado: <span id="aUrlNow" style="overflow-wrap:anywhere"></span> <button class="lnk" type="button" id="aReset">cambiar</button></p>
+</div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="js/config.js"></script>
-<script src="js/app.js"></script>
+<script>
+/* Dirección del script de Google. No hace falta tocarla: se rellena sola desde el Panel (botón «Descargar index.html conectado»). */
+window.CONFIG = { API_URL: "" };
+</script>
+<script>
+/* Web de interiorismo: lee el contenido de Google Sheets (ver js/config.js).
+   Si no hay hoja configurada o no se puede leer, muestra el contenido de ejemplo. */
+(()=>{
+"use strict";
+const CATS=["Viviendas","Hoteles","Corporativo","Visualización 3D"];
+const DEF={
+ name:"Estudio Alma",footer:"Interiorismo y arquitectura de interiores",
+ heroTitle:"Espacios serenos, pensados para vivirse",heroText:"Diseñamos viviendas, hoteles y oficinas donde la luz, la materia y el detalle trabajan juntos.",heroImg:"",
+ introLbl:"El estudio",intro:"Creemos en interiores que envejecen bien: materiales nobles, proporciones tranquilas y un hilo conductor que acompaña a quien los habita, desde el primer boceto hasta la última pieza.",
+ projTitle:"Proyectos",cats:CATS.join(", "),
+ aboutTitle:"Un estudio pequeño, una mirada completa",aboutText:"Trabajamos con pocos proyectos a la vez para poder acompañar cada uno de principio a fin: concepto, planos, selección de materiales, mobiliario a medida y dirección de obra.\n\nCada encargo empieza escuchando. El resultado son espacios que se sienten propios desde el primer día.",aboutImg:"",
+ team:[{name:"Lucía Ferrer",role:"Fundadora · Interiorista",img:""},{name:"Marcos Vidal",role:"Arquitecto técnico",img:""},{name:"Inés Roca",role:"Visualización 3D",img:""}],
+ svcTitle:"Servicios",
+ services:[{title:"Interiorismo integral",text:"Del concepto a la entrega llave en mano, con dirección de obra incluida."},{title:"Reformas de vivienda",text:"Redistribución, materiales, iluminación y mobiliario a medida."},{title:"Hoteles y hostelería",text:"Espacios con identidad propia que funcionan para el huésped y para la operación."},{title:"Visualización 3D",text:"Imágenes fotorrealistas para decidir antes de construir."}],
+ ctTitle:"Hablemos de tu proyecto",email:"hola@estudioalma.es",phone:"+34 600 000 000",address:"Calle Mayor 12\n28013 Madrid",instagram:"@estudioalma",
+ projects:[
+  {id:"casa-olivo",name:"Casa Olivo",cat:"Viviendas",place:"Valencia",year:"2025",desc:"Reforma integral de una vivienda de los años sesenta. Abrimos la cocina al salón, recuperamos el suelo hidráulico original y lo combinamos con madera de roble y cal.\n\nLa luz de poniente guía toda la distribución.",cover:"",gallery:[],sc:0},
+  {id:"atico-ribera",name:"Ático Ribera",cat:"Viviendas",place:"Bilbao",year:"2024",desc:"Un ático con terraza donde la carpintería a medida ordena el espacio y esconde el almacenaje. Paleta de piedra, lino y nogal.",cover:"",gallery:[],sc:1},
+  {id:"hotel-marea",name:"Hotel Marea",cat:"Hoteles",place:"Cádiz",year:"2025",desc:"Catorce habitaciones frente al mar. Cada estancia combina textiles naturales, cerámica local y una iluminación cálida pensada para el descanso.",cover:"",gallery:[],sc:2},
+  {id:"oficinas-norte",name:"Oficinas Norte",cat:"Corporativo",place:"Madrid",year:"2024",desc:"Sede de una consultora: zonas de trabajo abiertas, salas de reunión acústicas y una gran mesa común como corazón de la oficina.",cover:"",gallery:[],sc:3},
+  {id:"bar-sal",name:"Bar Sal",cat:"Visualización 3D",place:"Sevilla",year:"2025",desc:"Propuesta visual para un bar de tapas: barra de terrazo, taburetes de madera y una gran lámpara de fibra natural.",cover:"",gallery:[],sc:4},
+  {id:"casa-pinar",name:"Casa Pinar",cat:"Visualización 3D",place:"Girona",year:"2023",desc:"Estudio de materiales y luz para una casa de campo, presentado en imágenes 3D antes de iniciar la obra.",cover:"",gallery:[],sc:5}
+ ]};
+/* Correspondencia entre la web y la pestaña General de la hoja: [campo, clave en la hoja, descripción] */
+const GEN=[["name","nombre_estudio","Nombre del estudio (cabecera y pie)"],["footer","pie","Texto del pie de página"],
+ ["heroTitle","portada_titulo","Título grande de la portada"],["heroText","portada_texto","Subtítulo de la portada"],["heroImg","portada_foto","Foto de portada (enlace de Drive o ruta)"],
+ ["introLbl","intro_etiqueta","Etiqueta pequeña de la introducción"],["intro","intro_texto","Texto de introducción"],
+ ["projTitle","proyectos_titulo","Título de la sección de proyectos"],["cats","categorias","Categorías de proyecto, separadas por comas (orden de los filtros)"],
+ ["aboutTitle","estudio_titulo","Título de la sección Estudio"],["aboutText","estudio_texto","Texto de la sección Estudio"],["aboutImg","estudio_foto","Foto de la sección Estudio"],
+ ["svcTitle","servicios_titulo","Título de la sección Servicios"],["ctTitle","contacto_titulo","Título de la sección Contacto"],
+ ["email","email","Email de contacto"],["phone","telefono","Teléfono"],["address","direccion","Dirección (puede tener varias líneas)"],["instagram","instagram","Usuario de Instagram, con @"]];
+const HEAD={proyectos:["nombre","categoria","ubicacion","año","descripcion","foto_principal","galeria","visible"],equipo:["nombre","cargo","foto","visible"],servicios:["titulo","texto","visible"]};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const slug=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"proyecto";
+const okApi=u=>/^https:\/\/script\.google\.com\/(a\/[\w.-]+\/)?macros\/s\/[\w-]+\/exec$/.test(String(u||"").trim());
+const EMB=String((window.CONFIG||{}).API_URL||"").trim();
+let API=okApi(EMB)?EMB:"";
+try{const l=localStorage.getItem("web-api");if(!API&&okApi(l))API=l.trim()}catch{}
+let data=clone(DEF),saved=null,filter="Todos",source="ejemplo",edit=false,dirty=false,busy=false;
+
+/* Fotos: admite enlaces de Google Drive, cualquier https:// o una ruta del repositorio (fotos/salon.jpg) */
+function imgUrl(v){
+  v=String(v||"").trim();if(!v)return "";
+  const m=v.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|thumbnail\?id=)([\w-]{20,})/)||v.match(/lh3\.googleusercontent\.com\/d\/([\w-]{20,})/);
+  if(m)return "https://drive.google.com/thumbnail?id="+m[1]+"&sz=w2000";
+  if(/^https:\/\/[^\s"'<>]+$/.test(v))return v;
+  if(/^[\w\-./ ]+\.(jpe?g|png|webp|gif|avif)$/i.test(v)&&!v.includes(".."))return v;
+  return "";
+}
+/* Escenas ilustradas que sustituyen a las fotos mientras no se suban */
+const PAL=[["#e8e1d6","#b89a7a","#d9cfc1","#7d6a58","#9aa58a"],["#dfe1dc","#8f7a66","#c9c3b8","#4a4540","#7f9478"],["#efe4d6","#c29a78","#f2ece2","#a5684a","#86a08a"],["#d9d6d0","#6f6358","#bfb6aa","#2f2c29","#8a9a86"],["#e6d3c0","#7a5a43","#c9a88a","#3d2f26","#9aa36f"],["#e4e6e1","#a89880","#d6d0c4","#5b6359","#7c9a7a"]];
+function scene(n,kind){
+ const p=PAL[((n%PAL.length)+PAL.length)%PAL.length],[w,f,soft,dk,leaf]=p,k=kind??n%4,u="g"+Math.random().toString(36).slice(2,7);
+ let s=`<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+ <linearGradient id="${u}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${w}"/><stop offset="1" stop-color="${dk}" stop-opacity=".18"/></linearGradient>
+ <linearGradient id="${u}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f}"/><stop offset="1" stop-color="${dk}"/></linearGradient>
+ <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdfbf6"/><stop offset="1" stop-color="${soft}"/></linearGradient>
+ <linearGradient id="${u}b" x1="0" y1="0" x2="-.4" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+ <rect width="1200" height="800" fill="${w}"/><rect width="1200" height="800" fill="url(#${u}w)"/>
+ <rect y="590" width="1200" height="210" fill="url(#${u}f)"/><rect y="586" width="1200" height="6" fill="${dk}" opacity=".25"/>
+ <path d="M800 590V250a110 110 0 0 1 220 0v340z" fill="url(#${u}s)" stroke="${dk}" stroke-opacity=".25" stroke-width="6"/>
+ <path d="M800 590h220l-300 210H330z" fill="url(#${u}b)"/>
+ <g transform="translate(1080 470)"><rect x="-30" y="60" width="60" height="62" rx="8" fill="${dk}"/>
+ ${[-60,-30,0,25,55].map((a,i)=>`<ellipse cx="0" cy="-40" rx="20" ry="${90-i*6}" fill="${leaf}" opacity="${.75+i*.05}" transform="rotate(${a} 0 60)"/>`).join("")}</g>`;
+ if(k===0)s+=`<circle cx="470" cy="300" r="78" fill="${soft}" stroke="${dk}" stroke-opacity=".3" stroke-width="5"/>
+ <ellipse cx="470" cy="650" rx="380" ry="40" fill="${dk}" opacity=".16"/><rect x="190" y="420" width="560" height="120" rx="40" fill="${soft}"/>
+ <rect x="170" y="480" width="600" height="110" rx="36" fill="${soft}"/><rect x="170" y="480" width="600" height="110" rx="36" fill="${dk}" opacity=".08"/>
+ <rect x="230" y="455" width="230" height="60" rx="24" fill="#fff" opacity=".35"/><rect x="480" y="455" width="230" height="60" rx="24" fill="#fff" opacity=".35"/>
+ <rect x="215" y="588" width="14" height="24" fill="${dk}"/><rect x="710" y="588" width="14" height="24" fill="${dk}"/>
+ <line x1="470" y1="0" x2="470" y2="150" stroke="${dk}" stroke-width="3"/><path d="M420 190a50 50 0 0 1 100 0z" fill="${dk}"/>`;
+ if(k===1)s+=`<rect x="180" y="300" width="520" height="210" rx="16" fill="${dk}" opacity=".85"/>
+ <ellipse cx="440" cy="672" rx="360" ry="36" fill="${dk}" opacity=".18"/><rect x="150" y="490" width="580" height="150" rx="18" fill="#f8f5ef"/>
+ <rect x="150" y="560" width="580" height="80" rx="16" fill="${soft}"/><rect x="200" y="440" width="200" height="80" rx="30" fill="#fff"/><rect x="430" y="440" width="200" height="80" rx="30" fill="#fff"/>
+ <rect x="80" y="520" width="60" height="100" fill="${f}"/><path d="M90 450h40l15 60H75z" fill="${soft}"/><rect x="740" y="520" width="50" height="100" fill="${f}"/>`;
+ if(k===2)s+=`<ellipse cx="440" cy="690" rx="420" ry="30" fill="${dk}" opacity=".2"/><rect x="100" y="500" width="680" height="24" rx="6" fill="${f}"/>
+ <rect x="130" y="524" width="14" height="140" fill="${dk}"/><rect x="736" y="524" width="14" height="140" fill="${dk}"/>
+ ${[170,330,490,650].map(x=>`<path d="M${x} 640v-150h70v150M${x} 560h70" fill="none" stroke="${dk}" stroke-width="9"/><line x1="${x+35}" y1="0" x2="${x+35}" y2="230" stroke="${dk}" stroke-width="2"/><path d="M${x+10} 270a25 25 0 0 1 50 0z" fill="${dk}"/><ellipse cx="${x+35}" cy="272" rx="20" ry="5" fill="#fff6dc"/>`).join("")}`;
+ if(k===3)s+=`<rect x="120" y="430" width="620" height="210" rx="10" fill="${soft}"/><rect x="100" y="410" width="660" height="34" rx="8" fill="${dk}"/>
+ <rect x="120" y="470" width="620" height="170" fill="${dk}" opacity=".08"/>${[0,1,2,3,4,5,6,7].map(i=>`<rect x="${140+i*76}" y="460" width="2" height="180" fill="${dk}" opacity=".18"/>`).join("")}
+ ${[220,440,640].map(x=>`<path d="M${x} 640v-110M${x-30} 530h60l-10-60h-40z" stroke="${dk}" stroke-width="8" fill="${f}"/>`).join("")}
+ <circle cx="430" cy="160" r="120" fill="#fff" opacity=".18"/><path d="M330 200a100 100 0 0 1 200 0" fill="${f}" opacity=".9"/><line x1="430" y1="0" x2="430" y2="100" stroke="${dk}" stroke-width="2"/>`;
+ return s+"</svg>";
+}
+const pic=(src,n,kind)=>{const u=imgUrl(src);return u?`<img src="${esc(u)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:scene(n||0,kind)};
+const kindOf=c=>({"Viviendas":0,"Hoteles":1,"Corporativo":3,"Visualización 3D":2})[c];
+const cats=()=>String(data.cats||"").split(",").map(s=>s.trim()).filter(Boolean);
+const txt=(id,v)=>{const e=$(id);if(e)e.textContent=v??""};
+const get=path=>path.split(".").reduce((o,k)=>o==null?o:o[k],data);
+function put(path,v){const ks=path.split("."),last=ks.pop(),o=ks.reduce((o,k)=>o[k],data);if(o)o[last]=v}
+const shown=a=>a.map((x,i)=>[x,i]).filter(([x])=>edit||!x.hidden);
+
+function render(){
+ const d=data;document.title=d.name||"Estudio";txt("logo",d.name);txt("footName",d.name);txt("year",new Date().getFullYear());
+ $("heroPic").innerHTML=pic(d.heroImg,0,0);txt("heroTitle",d.heroTitle);txt("heroText",d.heroText);
+ txt("introLbl",d.introLbl);txt("intro",d.intro);txt("projTitle",d.projTitle);
+ const vis=shown(d.projects);
+ const cs=["Todos",...cats().filter(c=>vis.some(([p])=>p.cat===c))];if(!cs.includes(filter))filter="Todos";
+ $("chips").innerHTML=cs.length>2?cs.map(c=>`<button class="chip" type="button" data-c="${esc(c)}" aria-pressed="${c===filter}">${esc(c)}</button>`).join(""):"";
+ const ps=vis.filter(([p])=>filter==="Todos"||p.cat===filter);
+ $("grid").innerHTML=(ps.length?ps.map(([p])=>`<a class="card${p.hidden?" off":""}" href="#proyecto-${esc(p.id)}"><div class="pic">${pic(p.cover,p.sc,kindOf(p.cat))}</div><h3>${esc(p.name)}</h3><div class="lbl">${esc([p.cat,p.place,p.year].filter(Boolean).join(" · "))}${p.hidden?" · oculto":""}</div></a>`).join(""):`<p class="empty">Todavía no hay proyectos en esta categoría.</p>`)
+  +(edit?`<button class="card addcard" type="button" data-add="projects"><span>+ Añadir proyecto</span></button>`:"");
+ $("aboutPic").innerHTML=pic(d.aboutImg,1,1);txt("aboutTitle",d.aboutTitle);txt("aboutText",d.aboutText);
+ $("team").innerHTML=shown(d.team).map(([t,i])=>`<div class="tm"><div class="pic" data-img="team.${i}.img">${pic(t.img,i+2,i%4)}</div><h3 data-k="team.${i}.name">${esc(t.name)}</h3><div class="lbl" data-k="team.${i}.role">${esc(t.role)}</div>${edit?`<button class="btn sm danger" type="button" data-del="team.${i}">Eliminar</button>`:""}</div>`).join("")
+  +(edit?`<button class="addcard" type="button" data-add="team"><span>+ Añadir persona</span></button>`:"");
+ txt("svcTitle",d.svcTitle);
+ $("svcs").innerHTML=shown(d.services).map(([s,i])=>`<div><h3 data-k="services.${i}.title">${esc(s.title)}</h3><p data-k="services.${i}.text">${esc(s.text)}</p>${edit?`<button class="btn sm danger" type="button" data-del="services.${i}">Eliminar</button>`:""}</div>`).join("")
+  +(edit?`<div><button class="addcard" type="button" data-add="services"><span>+ Añadir servicio</span></button></div>`:"");
+ txt("ctTitle",d.ctTitle);txt("ctMail",d.email);$("ctMail").href=!edit&&/^[^\s@<>"]+@[^\s@<>"]+$/.test(d.email||"")?"mailto:"+d.email:"#contacto";
+ txt("ctPhone",d.phone);txt("ctAddr",d.address);txt("ctIg",d.instagram);
+ const ig=String(d.instagram||"").replace(/^@/,"").trim();
+ if(!edit&&/^[\w.]+$/.test(ig))$("ctIg").innerHTML=`<a href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener">${esc(d.instagram)}</a>`;
+ txt("foot",d.footer);
+ txt("sampleNote",source==="hoja"?"":"Contenido de ejemplo.");
+ route();decorate();
+}
+function showProject(id){
+ const ps=data.projects,i=ps.findIndex(p=>p.id===id),p=ps[i];if(!p)return false;
+ const nav=shown(ps).map(([x])=>x),k=Math.max(0,nav.indexOf(p));
+ txt("pCat",p.cat);
+ $("pName").textContent=p.name;$("pName").dataset.k=`projects.${i}.name`;
+ $("pCover").innerHTML=pic(p.cover,p.sc,kindOf(p.cat));$("pCover").dataset.img=`projects.${i}.cover`;
+ $("pDl").innerHTML=[["Categoría","cat"],["Ubicación","place"],["Año","year"]].filter(r=>edit||p[r[1]]).map(r=>`<dt>${r[0]}</dt><dd data-k="projects.${i}.${r[1]}">${esc(p[r[1]])}</dd>`).join("")
+  +(edit?`<dt>Visible</dt><dd><button class="btn sm" type="button" data-hide="${i}">${p.hidden?"No · mostrar":"Sí · ocultar"}</button></dd>`:"");
+ $("pDesc").textContent=p.desc||"";$("pDesc").dataset.k=`projects.${i}.desc`;
+ const g=(p.gallery||[]).map((s,j)=>[s,j]).filter(([s])=>imgUrl(s));
+ $("pGal").innerHTML=g.length?g.map(([s,j])=>`<div class="pic">${pic(s)}${edit?`<button class="gx" type="button" data-gdel="${i}.${j}" aria-label="Quitar foto">×</button>`:""}</div>`).join("")
+  :edit?`<p class="note">Esta galería aún no tiene fotos.</p>`:[1,2,3].map(k=>`<div class="pic">${scene(p.sc+k,(kindOf(p.cat)+k)%4)}</div>`).join("");
+ $("galAdd").dataset.i=i;$("pDel").dataset.del=`projects.${i}`;
+ $("pPrev").href="#proyecto-"+(nav[(k-1+nav.length)%nav.length]||p).id;$("pNext").href="#proyecto-"+(nav[(k+1)%nav.length]||p).id;
+ return true;
+}
+function route(){
+ const h=decodeURIComponent(location.hash.slice(1)),ov=$("ov");
+ if(h==="panel"){ov.classList.remove("on");openPanel();return}
+ $("adm").classList.remove("on");
+ if(h.startsWith("proyecto-")&&showProject(h.slice(9))){const was=ov.classList.contains("on");ov.classList.add("on");if(!was)ov.scrollTop=0;document.body.style.overflow="hidden";decorate();return}
+ ov.classList.remove("on");document.body.style.overflow="";
+}
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b){filter=b.dataset.c;render()}});
+addEventListener("hashchange",route);
+addEventListener("keydown",e=>{if(!$("ov").classList.contains("on")||e.target.isContentEditable)return;if(e.key==="Escape")location.hash="proyectos";if(e.key==="ArrowRight")location.hash=$("pNext").getAttribute("href").slice(1);if(e.key==="ArrowLeft")location.hash=$("pPrev").getAttribute("href").slice(1)});
+
+/* ---------- Modo edición ---------- */
+let toastT;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),3200)}
+const session=()=>{try{return JSON.parse(sessionStorage.getItem("web-admin")||"null")}catch{return null}};
+const ceMode=(()=>{const d=document.createElement("div");d.contentEditable="plaintext-only";return d.contentEditable==="plaintext-only"?"plaintext-only":"true"})();
+function decorate(){
+ document.body.classList.toggle("editing",edit);
+ document.querySelectorAll("[data-k]").forEach(el=>{if(edit){el.contentEditable=ceMode;el.spellcheck=true}else el.removeAttribute("contenteditable")});
+ document.querySelectorAll(".imged").forEach(x=>x.remove());
+ if(edit)document.querySelectorAll("[data-img]").forEach(el=>{const has=!!get(el.dataset.img);
+  el.insertAdjacentHTML("beforeend",`<div class="imged"><button class="btn sm" type="button" data-pick="${esc(el.dataset.img)}">${has?"Cambiar foto":"Subir foto"}</button>${has?`<button class="btn sm" type="button" data-clear="${esc(el.dataset.img)}">Quitar</button>`:""}</div>`)});
+ setStatus();
+}
+function setStatus(m){if(!edit)return;$("est").textContent=m||(dirty?"Hay cambios sin guardar.":"Modo edición: haz clic en un texto o una foto para cambiarlo.");$("eSave").disabled=busy||!dirty;$("eUndo").disabled=busy||!dirty}
+function change(){dirty=true;setStatus()}
+function startEdit(){if(edit)return;edit=true;saved=clone(data);$("ebar").hidden=false;render();if(!API)toast("Aún no has conectado el script de Google: podrás probar, pero no guardar.")}
+function stopEdit(){if(!edit)return;if(dirty){data=clone(saved);dirty=false}edit=false;$("ebar").hidden=true;render()}
+document.addEventListener("input",e=>{const el=e.target.closest&&e.target.closest("[data-k]");if(!edit||!el)return;
+ let v=el.innerText.replace(/ /g," ").replace(/\n$/,"");put(el.dataset.k,v);change();
+ if(/^projects\.\d+\.(name|cat|place|year)$/.test(el.dataset.k))dirtyGrid=true;});
+let dirtyGrid=false;
+document.addEventListener("focusout",e=>{if(edit&&dirtyGrid&&!$("ov").contains(e.target)){dirtyGrid=false;render()}});
+document.addEventListener("paste",e=>{if(!edit||!e.target.closest||!e.target.closest("[data-k]")||ceMode==="plaintext-only")return;e.preventDefault();document.execCommand("insertText",false,e.clipboardData.getData("text/plain"))});
+document.addEventListener("keydown",e=>{const el=e.target.closest&&e.target.closest("[data-k]");if(!edit||!el)return;
+ if(e.key==="Enter"&&/^(H1|H2|H3|A|DD|SPAN)$/.test(el.tagName)){e.preventDefault();el.blur()}
+ if(e.key==="Escape")el.blur()});
+let pickPath="";
+document.addEventListener("click",e=>{
+ if(!edit)return;const t=e.target;
+ const ed=t.closest("[data-k]");if(ed&&ed.closest("a")){e.preventDefault();return}
+ const b=t.closest("button");if(!b)return;const ds=b.dataset;
+ if(ds.pick){pickPath=ds.pick;$("imgPick").click()}
+ else if(ds.clear){put(ds.clear,"");change();refresh()}
+ else if(ds.gdel){const[i,j]=ds.gdel.split(".").map(Number);data.projects[i].gallery.splice(j,1);change();refresh()}
+ else if(ds.hide!=null){const p=data.projects[+ds.hide];p.hidden=!p.hidden;change();refresh()}
+ else if(ds.del){const[l,i]=ds.del.split(".");const it=data[l][+i];if(!it)return;
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";const o=b.textContent;b.textContent="¿Seguro? Pulsa otra vez";setTimeout(()=>{if(b.isConnected){b.dataset.sure="";b.textContent=o}},3500);return}
+  b.dataset.sure="";data[l].splice(+i,1);change();if(l==="projects")location.hash="proyectos";render();toast("Eliminado. Pulsa «Guardar cambios» para que sea definitivo.")}
+ else if(ds.add){const l=ds.add;
+  if(l==="projects"){let id="nuevo-proyecto",n=2;while(data.projects.some(p=>p.id===id))id="nuevo-proyecto-"+n++;data.projects.push({id,name:"Nuevo proyecto",cat:filter!=="Todos"?filter:(cats()[0]||""),place:"",year:String(new Date().getFullYear()),desc:"Describe aquí el proyecto.",cover:"",gallery:[],sc:data.projects.length});change();render();location.hash="proyecto-"+id}
+  if(l==="team"){data.team.push({name:"Nombre",role:"Cargo",img:""});change();render()}
+  if(l==="services"){data.services.push({title:"Nuevo servicio",text:"Descripción del servicio."});change();render()}}
+});
+function refresh(){render()}
+async function resize(file){
+ if(file.size>25e6)throw new Error("la foto pesa más de 25 MB");
+ let bmp;try{bmp=await createImageBitmap(file)}catch{throw new Error("ese archivo no es una imagen que el navegador pueda leer")}
+ const max=2400,s=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");
+ c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.86));
+ const b64=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(",")[1]);fr.onerror=j;fr.readAsDataURL(blob)});
+ return{b64,name:(file.name||"foto").replace(/\.[^.]+$/,"")+".jpg"};
+}
+async function upload(file){
+ if(!API)throw new Error("conecta primero el script de Google desde el panel");
+ const {b64,name}=await resize(file);
+ const r=await api({accion:"subir",nombre:name,tipo:"image/jpeg",base64:b64});
+ return r.url;
+}
+async function uploadMany(files,onEach){
+ busy=true;let ok=0;
+ for(const[n,f]of files.entries()){setStatus(`Subiendo foto ${n+1} de ${files.length}…`);
+  try{onEach(await upload(f));ok++}catch(err){toast("No se pudo subir "+f.name+": "+err.message)}}
+ busy=false;if(ok){change();refresh();toast(ok>1?`${ok} fotos subidas. Pulsa «Guardar cambios».`:"Foto subida. Pulsa «Guardar cambios».")}else setStatus();
+}
+$("imgPick").addEventListener("change",e=>{const f=[...e.target.files];e.target.value="";const p=pickPath;if(f.length)uploadMany(f.slice(0,1),u=>put(p,u))});
+$("galAdd").addEventListener("change",e=>{const f=[...e.target.files].slice(0,20);e.target.value="";const p=data.projects[+e.target.dataset.i];if(p&&f.length)uploadMany(f,u=>p.gallery.push(u))});
+$("eUndo").addEventListener("click",()=>{data=clone(saved);dirty=false;render();toast("Cambios descartados")});
+$("eSave").addEventListener("click",async()=>{
+ if(!API){toast("Conecta primero el script de Google desde el panel");return}
+ busy=true;setStatus("Guardando en la hoja…");
+ try{await api({accion:"guardar",hojas:toSheet(data)});saved=clone(data);dirty=false;source="hoja";cache(data);toast("Guardado. La web ya muestra los cambios.")}
+ catch(err){toast("No se pudo guardar: "+err.message)}
+ finally{busy=false;setStatus()}
+});
+addEventListener("beforeunload",e=>{if(dirty)e.preventDefault()});
+
+/* ---------- Conexión con Google (Apps Script) ---------- */
+async function api(body){
+ const s=session();if(!s||!s.clave)throw new Error("vuelve a entrar en el panel");
+ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({...body,clave:s.clave})});
+ let j;try{j=await r.json()}catch{throw new Error("el script no respondió bien (¿está implementado como aplicación web?)")}
+ if(!j.ok)throw new Error(j.error||"error desconocido");return j;
+}
+const key=s=>String(s||"").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+function objects(rows){
+ rows=(rows||[]).slice();const head=(rows.shift()||[]).map(key);
+ return rows.map(r=>Object.fromEntries(head.map((h,i)=>[h,String(r[i]??"").trim()]))).filter(o=>Object.values(o).some(Boolean));
+}
+const list=v=>String(v||"").split(/[\n|]+/).map(s=>s.trim()).filter(Boolean);
+const no=v=>/^(no|false|falso|0|oculto|ocultar)$/i.test(String(v||"").trim());
+function fromSheet(h){
+ const g=objects(h.general),G={};g.forEach(r=>{if(r.clave)G[key(r.clave)]=r.valor});
+ const d={};GEN.forEach(([f,k])=>{d[f]=G[k]!==undefined?G[k]:DEF[f]});
+ const used=new Set();
+ d.projects=objects(h.proyectos).filter(p=>p.nombre).map((p,i)=>{let id=slug(p.nombre),b=id,n=2;while(used.has(id))id=b+"-"+n++;used.add(id);
+  return{id,name:p.nombre,cat:p.categoria,place:p.ubicacion,year:p.ano||p.anio,desc:p.descripcion,cover:p.foto_principal,gallery:list(p.galeria),sc:i,hidden:no(p.visible)}});
+ d.team=objects(h.equipo).filter(t=>t.nombre).map(t=>({name:t.nombre,role:t.cargo,img:t.foto,hidden:no(t.visible)}));
+ d.services=objects(h.servicios).filter(s=>s.titulo).map(s=>({title:s.titulo,text:s.texto,hidden:no(s.visible)}));
+ return d;
+}
+function toSheet(d){
+ const vis=x=>x.hidden?"no":"sí";
+ return{general:[["clave","valor","descripcion"],...GEN.map(([f,k,desc])=>[k,String(d[f]??""),desc])],
+  proyectos:[HEAD.proyectos,...d.projects.map(p=>[p.name,p.cat,p.place,p.year,p.desc,p.cover,(p.gallery||[]).join("\n"),vis(p)])],
+  equipo:[HEAD.equipo,...d.team.map(t=>[t.name,t.role,t.img,vis(t)])],
+  servicios:[HEAD.servicios,...d.services.map(s=>[s.title,s.text,vis(s)])]};
+}
+const cache=d=>{try{localStorage.setItem("web-datos",JSON.stringify(d))}catch{}};
+async function load(){
+ if(!API)return;
+ try{const c=JSON.parse(localStorage.getItem("web-datos")||"null");if(c&&c.projects){data=c;source="hoja";render()}}catch{}
+ try{
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);
+  const r=await fetch(API,{signal:ctl.signal});clearTimeout(tm);
+  const j=await r.json();if(!j.ok)throw new Error(j.error||"respuesta no válida");
+  const fresh=fromSheet(j.hojas||{});
+  if(edit&&dirty)return;
+  data=fresh;source="hoja";cache(data);if(edit)saved=clone(data);render();
+ }catch(err){console.warn("[web] No se pudo leer la hoja:",err)}
+}
+window.__web={get data(){return data},toSheet,fromSheet,imgUrl};
+render();
+/* ---------- Panel de administración (#panel) ---------- */
+const setSession=v=>{try{v?sessionStorage.setItem("web-admin",JSON.stringify(v)):sessionStorage.removeItem("web-admin")}catch{}};
+function openPanel(){
+ const a=$("adm");a.classList.add("on");document.body.style.overflow="hidden";
+ const s=session();
+ $("aConnect").hidden=!!API;$("aLogin").hidden=!API||!!s;$("aIn").hidden=!API||!s;
+ $("aErr").textContent="";$("cErr").textContent="";
+ if(s){$("aTg").checked=edit;$("aSheet").hidden=!/^https:\/\/docs\.google\.com\//.test(s.hoja||"");if(!$("aSheet").hidden)$("aSheet").href=s.hoja;
+  $("aFix").hidden=!API||API===EMB;}
+ $("aUrlNow").textContent=API||"";
+}
+async function call(body){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});return r.json()}
+$("aConnect").addEventListener("submit",async e=>{e.preventDefault();
+ const u=$("aUrl").value.trim();$("cErr").textContent="";
+ if(!okApi(u)){$("cErr").textContent="Esa dirección no parece la de un script de Google: debe empezar por https://script.google.com/ y terminar en /exec.";return}
+ const b=$("cGo");b.disabled=true;b.textContent="Comprobando…";
+ try{const r=await fetch(u);const j=await r.json();if(!j.ok)throw new Error(j.error||"");
+  API=u;try{localStorage.setItem("web-api",u)}catch{};toast("Script conectado");openPanel();load()}
+ catch{$("cErr").textContent="No he podido conectar. Revisa que esté implementado como «Aplicación web» con acceso para «Cualquier usuario»."}
+ finally{b.disabled=false;b.textContent="Conectar"}});
+$("aLogin").addEventListener("submit",async e=>{e.preventDefault();
+ const clave=$("aPass").value,b=$("aGo");$("aErr").textContent="";b.disabled=true;b.textContent="Comprobando…";
+ try{const j=await call({accion:"comprobar",clave});if(!j.ok)throw new Error(j.error||"Clave incorrecta");
+  setSession({clave,edit:true,hoja:j.hoja||""});$("aPass").value="";startEdit();openPanel()}
+ catch(err){$("aErr").textContent=err.message==="Failed to fetch"?"No se pudo conectar con el script de Google.":err.message}
+ finally{b.disabled=false;b.textContent="Entrar"}});
+$("aTg").addEventListener("change",()=>{const s=session();if(!s)return;s.edit=$("aTg").checked;setSession(s);s.edit?startEdit():stopEdit()});
+$("aOut").addEventListener("click",()=>{stopEdit();setSession(null);openPanel()});
+$("aReset").addEventListener("click",()=>{try{localStorage.removeItem("web-api")}catch{};API=okApi(EMB)?EMB:"";$("aUrl").value="";openPanel()});
+$("aDl").addEventListener("click",async()=>{
+ try{const r=await fetch(location.href.split("#")[0],{cache:"no-store"});let h=await r.text();
+  if(!/API_URL:\s*"[^"]*"/.test(h))throw new Error();
+  h=h.replace(/API_URL:\s*"[^"]*"/,'API_URL: "'+API+'"');
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([h],{type:"text/html"}));a.download="index.html";document.body.appendChild(a);a.click();a.remove();
+  toast("Descargado. Súbelo a GitHub reemplazando el index.html anterior.")}
+ catch{toast("No se pudo preparar la descarga desde aquí. Hazlo desde la web publicada en GitHub.")}});
+$("adm").addEventListener("click",e=>{if(e.target.id==="adm")location.hash="inicio"});
+
+const s=session();if(s&&s.edit&&API)startEdit();
+load();
+})();
+
+</script>
 </body>
 </html>
