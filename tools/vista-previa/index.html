@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>ARM Studio, vista previa</title>
+<meta name="claude:search" content="Vista previa navegable de la web de un estudio de interiorismo, con portada animada, proyectos y contacto. Incluye el editor visual con doble clic en textos y fotos y el panel de gestión. Los cambios solo duran mientras la página está abierta.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/site-fonts.css">
+<style>
+html,body{height:100%;margin:0;background:#fff;color-scheme:light}
+body{display:flex;flex-direction:column}
+iframe{flex:1;width:100%;border:0;display:block;min-height:0}
+.bar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:#1a1a1a;color:#fff;font:400 15px/1.3 Jost,sans-serif}
+.bar p{flex:1;margin:0;min-width:0}
+.bar button{flex:none;min-height:36px;padding:0 14px;border:1px solid #6b665f;border-radius:7px;background:none;color:#fff;font:500 15px/1 Jost,sans-serif;cursor:pointer}
+.bar button[aria-pressed=true]{background:#fff;color:#1a1a1a;border-color:#fff}
+.bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:600px){.bar{flex-wrap:wrap}.bar p{flex:1 0 100%;font-size:14px}.bar button{flex:1;min-height:40px}}
+</style>
+</head>
+<body>
+<div class="bar"><p>Vista previa: los cambios se borran al cerrar.</p><button id="ver" type="button">Ver web</button><button id="editar" type="button">Editar</button><button id="panel" type="button">Panel</button></div>
+<iframe title="Web de ARM Studio"></iframe>
+<script type="module" src="js/demo.js"></script>
+</body>
+</html>

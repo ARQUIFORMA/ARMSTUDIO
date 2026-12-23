@@ -1,0 +1,12 @@
+{
+  "name": "arm-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web de ARM Studio con editor visual y panel de gestión",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}
