@@ -16,6 +16,10 @@ npm start
 
 - Se entra por `/panel`, o pulsando el símbolo © del pie de la web.
 - **Editar** abre la propia web. Doble clic en un texto para escribir, y doble clic en una foto para cambiarla o encuadrarla. En el móvil basta un toque.
+- **Tipografía de un texto**: doble clic en él y elígela en el desplegable que aparece encima. Ahí también se alinea y se restablece.
+- **Tipografía de toda la web**: botón **Diseño**. Si falta alguna, **Añadir tipografía** la trae de Google Fonts por su nombre o la sube desde un archivo (WOFF2, WOFF, TTF u OTF).
+- **Mover un texto o una foto**: botón **Mover**, y luego arrastrar o usar las flechas. Va a saltos de 10 píxeles y solo cambia en ordenador; en tableta y móvil se mantiene el orden. **Volver a su sitio** lo deshace.
+- **Cambiar de lado fotos y textos**: en **Diseño** para la portada y en **Ajustes** para cada proyecto. En la galería, cada fila puede llevar 1, 2 o 4 fotos.
 - También se pueden arrastrar fotos desde el ordenador encima de otra foto (la cambia) o del botón «Añadir fotos» (las suma).
 - Nada se ve en la web hasta pulsar **Guardar**. Crear, ordenar y borrar proyectos sí se aplica al momento.
 - **Copias** permite volver a cualquiera de los últimos 60 guardados.

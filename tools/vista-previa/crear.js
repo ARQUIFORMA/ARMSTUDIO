@@ -21,10 +21,11 @@ const nav = (s) => s.replace(/location\.href = ([^;]+);/g, 'demo.go($1);').repla
 
 write('index.html', fs.readFileSync(path.join(here, 'index.html')));
 write('js/demo.js', fs.readFileSync(path.join(here, 'demo.js'), 'utf8').replaceAll("'./lib/", "'./"));
-write('js/render.js', swap(read('lib/render.js'), FILE, 'demo.file(id, size, ext)'));
-write('js/content.js', swap(read('lib/content.js'), "import crypto from 'node:crypto';\n", ''));
+write('js/render.js', swap(swap(read('lib/render.js'), FILE, 'demo.file(id, size, ext)'), '../public/look.js', './look.js'));
+write('js/content.js', swap(swap(read('lib/content.js'), "import crypto from 'node:crypto';\n", ''), '../public/look.js', './look.js'));
+write('js/look.js', swap(read('public/look.js'), '`/fonts/${file}`', 'demo.font(file)'));
 write('js/common.js', swap(read('public/panel/common.js'), FILE, 'demo.file(id, size, ext)'));
-write('js/editor.js', nav(swap(read('public/editor.js'), '/panel/common.js', './common.js')));
+write('js/editor.js', nav(swap(swap(read('public/editor.js'), '/panel/common.js', './common.js'), '/look.js', './look.js')));
 write('js/panel.js', nav(swap(read('public/panel/panel.js'), "'/media/n4DklPpV2nDBGs3q3zi6ny4nz8-512.webp'", "demo.file('n4DklPpV2nDBGs3q3zi6ny4nz8', 865, 'webp')")));
 write('js/site.js', read('public/site.js'));
 write('js/start.js', read('public/start.js'));
@@ -34,6 +35,7 @@ write('css/site-fonts.css', css.match(/@font-face\{[^}]+\}/g).join('\n'));
 for (const [from, to] of [['public/editor.css', 'editor'], ['public/panel/ui.css', 'ui'], ['public/panel/panel.css', 'panel']]) write(`css/${to}.css`, read(from));
 for (const f of fs.readdirSync(path.join(root, 'public/fonts'))) write(`f/${f}`, fs.readFileSync(path.join(root, 'public/fonts', f)));
 write('data/content.json', read('seed/content.json'));
+write('data/fonts.json', read('seed/fonts.json'));
 // Un solo tamaño por foto y nombres cortos.
 const media = JSON.parse(read('seed/media.json'));
 Object.entries(media).forEach(([id, m], i) => {

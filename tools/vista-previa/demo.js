@@ -1,10 +1,10 @@
 // Vista previa sin servidor: ejecuta las mismas plantillas y el mismo editor en el navegador.
 // Los cambios viven en la memoria de esta pestaña.
 import { createRenderer, projectPath, postPath } from './lib/render.js';
-import { applyChanges, createPost, createProject, moveProject, removeItem } from './lib/content.js';
+import { applyChanges, createPost, createProject, fontInUse, moveProject, removeItem } from './lib/content.js';
 
 const load = async (f) => (await fetch(f)).json();
-const [seed, media] = await Promise.all([load('data/content.json'), load('data/media.json')]);
+const [seed, media, fonts] = await Promise.all(['content', 'media', 'fonts'].map((f) => load(`data/${f}.json`)));
 let content = seed;
 let settings = { showWhatsapp: false, whatsapp: '34633311337', showPosts: false, notifyEmail: '', sheetsUrl: '' };
 const user = { id: 'demo', name: 'Vista previa', username: 'vista-previa', role: 'admin', seesRequests: true };
@@ -25,7 +25,7 @@ async function api(method, url, body) {
   switch (`${method} ${name}${action ? `/${action}` : ''}`) {
     case 'GET me': return { user };
     case 'GET content': return { content, media, showPosts: settings.showPosts };
-    case 'POST changes': keep(applyChanges(content, media, json.changes), `${json.changes.length} cambios en los textos o las fotos`); return { content };
+    case 'POST changes': keep(applyChanges(content, media, json.changes, fonts), `${json.changes.length} cambios en la web`); return { content };
     case 'POST media': {
       const list = (k) => url.searchParams.get(k).split(',').map(Number);
       const sizes = list('sizes');
@@ -37,6 +37,29 @@ async function api(method, url, body) {
       media[mid] = { w: list('w')[0], h: list('h')[0], sizes, ext, date: new Date().toISOString() };
       return { id: mid, media: media[mid] };
     }
+    case 'POST fonts': {
+      if (id) throw new Error('Traer tipografías de Google Fonts necesita el servidor. Aquí puedes probar a subir un archivo.');
+      const tag = new TextDecoder('latin1').decode(await body.slice(0, 4).arrayBuffer());
+      const ext = { wOF2: 'woff2', wOFF: 'woff', OTTO: 'otf', true: 'ttf', '\0\x01\0\0': 'ttf' }[tag];
+      if (!ext) throw new Error('Ese archivo no es una tipografía WOFF2, WOFF, TTF u OTF.');
+      const q = url.searchParams;
+      const old = Object.values(fonts).find((f) => f.name === q.get('name'));
+      if (old && !old.custom) throw new Error(`«${old.name}» ya está en la lista.`);
+      const font = old ?? { id: `fuente-${crypto.randomUUID().slice(0, 6)}`, name: q.get('name'), custom: true, faces: [] };
+      const file = `${crypto.randomUUID()}.${ext}`;
+      files[file] = await new Promise((done) => {
+        const reader = new FileReader();
+        reader.onload = () => done(reader.result);
+        reader.readAsDataURL(body);
+      });
+      font.faces.push({ file, weight: q.get('weight'), style: q.get('style') });
+      fonts[font.id] = font;
+      return { font };
+    }
+    case 'DELETE fonts':
+      if (fontInUse(content, id)) throw new Error('Esa tipografía se está usando en la web. Cámbiala antes de borrarla.');
+      delete fonts[id];
+      return {};
     case 'POST projects': case 'POST posts': {
       const project = name === 'projects';
       const r = (project ? createProject : createPost)(content, media, json);
@@ -61,6 +84,7 @@ async function api(method, url, body) {
 window.demo = {
   get path() { return path; },
   file: (id, size, ext) => files[`${id}-${size}.${ext}`] ?? `m/${media[id].f}`,
+  font: (file) => files[file] ?? `f/${file}`,
   go,
   fetch: async (url, { method = 'GET', body } = {}) => {
     try {
@@ -80,7 +104,7 @@ function go(to) {
   const edit = url.searchParams.has('editar');
   let html = PANEL;
   if (path !== '/panel') {
-    const r = createRenderer({ content, media, settings, edit, user: edit ? user : null, origin: '', version: 'demo' });
+    const r = createRenderer({ content, media, fonts, settings, edit, user: edit ? user : null, origin: '', version: 'demo' });
     const project = content.projects.find((p) => projectPath(p) === path && r.visible(p));
     const post = content.posts.find((p) => postPath(p) === path && r.visible(p));
     html = path === '/' ? r.homePage() : path === '/proyectos' ? r.listing() : path === '/publicaciones' ? r.postsPage() : project ? r.projectPage(project) : post ? r.postPage(post) : r.notFound();

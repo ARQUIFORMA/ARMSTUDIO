@@ -1,6 +1,7 @@
 /* Piezas comunes del editor visual y del panel */
 .ui,.ui *{box-sizing:border-box}
 .ui{--ink:#1a1a1a;--mid:#5f5b55;--line:#dcd7cf;--soft:#f5f2ed;--bad:#a8231b;color:var(--ink);font:400 16px/1.45 Jost,sans-serif;letter-spacing:0;text-align:left;text-transform:none}
+.ui [hidden]{display:none!important}
 .ui h2,.ui h3{margin:0;font:500 22px/1.25 Jost,sans-serif;color:var(--ink)}
 .ui p{margin:0}
 .ui p a{color:inherit;text-underline-offset:3px}

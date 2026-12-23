@@ -851,5 +851,10 @@
  "posts": [],
  "blog": {
   "title": "PUBLICACIONES"
+ },
+ "style": {
+  "roles": {},
+  "items": {},
+  "flip": {}
  }
 }

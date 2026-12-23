@@ -243,6 +243,49 @@ export function photoPicker(media, firstLabel = 'Portada') {
   };
 }
 
+// Tipografías -----------------------------------------------------------
+const WEIGHTS = [[/variable|wght/, '100 900'], [/thin|hairline/, '100'], [/(extra|ultra)[ _-]?light/, '200'], [/light/, '300'], [/medium/, '500'], [/(semi|demi)[ _-]?bold/, '600'], [/(extra|ultra)[ _-]?bold/, '800'], [/black|heavy/, '900'], [/bold/, '700']];
+const weightOf = (file) => WEIGHTS.find(([re]) => re.test(file.toLowerCase()))?.[1] ?? '400';
+const nameOf = (file) => file.replace(/\.[^.]+$/, '').replace(/[-_ ]?(variable.*|\[.*|(extra|ultra|semi|demi)?[ _-]?(thin|light|regular|medium|bold|black|heavy)?[ _-]?(italic|oblique)?)$/i, '').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim();
+
+/** Añade una tipografía por nombre (Google Fonts) o con sus archivos. Devuelve la tipografía o null. */
+export function addFont() {
+  let files = [];
+  const google = h('input', { autocomplete: 'off', placeholder: 'Ej.: Marcellus' });
+  const name = h('input', { maxlength: 60, autocomplete: 'off' });
+  const list = h('p', { class: 'hint' }, 'Formatos WOFF2, WOFF, TTF u OTF. Puedes elegir varios grosores a la vez.');
+  const nameField = field('Nombre de la tipografía', name);
+  nameField.hidden = true;
+  const pick = h('input', { type: 'file', multiple: true, hidden: true, accept: '.woff2,.woff,.ttf,.otf', onchange: () => {
+    files = [...pick.files];
+    list.textContent = files.map((f) => f.name).join(', ');
+    nameField.hidden = !files.length;
+    if (files.length) name.value ||= nameOf(files[0].name);
+  } });
+  return dialog({
+    title: 'Añadir tipografía', action: 'Añadir', dismissable: false,
+    body: [
+      field('Por su nombre en Google Fonts', google, 'Se busca y se guarda en tu web.'),
+      h('p', {}, 'O sube los archivos, si la has comprado o la tienes en el ordenador:'),
+      h('div', {}, h('button', { type: 'button', onclick: () => pick.click() }, 'Elegir archivos'), pick), list, nameField,
+      h('p', { class: 'hint' }, 'Usa solo tipografías con licencia para web.'),
+    ],
+    submit: async () => {
+      if (!files.length) {
+        if (!google.value.trim()) throw new Error('Escribe un nombre o elige los archivos.');
+        return (await api('POST', 'fonts/google', { name: google.value })).font;
+      }
+      if (!name.value.trim()) throw new Error('Ponle un nombre a la tipografía.');
+      let font;
+      for (const f of files) {
+        const q = new URLSearchParams({ name: name.value.trim(), weight: weightOf(f.name), style: /italic|oblique/i.test(f.name) ? 'italic' : 'normal' });
+        ({ font } = await api('POST', `fonts?${q}`, f));
+      }
+      return font;
+    },
+  });
+}
+
 export function newProject(content, media, category) {
   const title = h('input', { maxlength: 300, autocomplete: 'off' });
   const cat = h('select', {}, content.categories.map((c) => h('option', { value: c.id }, c.listTitle)));

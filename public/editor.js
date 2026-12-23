@@ -1,18 +1,23 @@
 // Editor visual: se trabaja sobre la propia web, con doble clic en textos y fotos.
-import { api, ask, dialog, field, fileUrl, h, inEditor, library, mediaUrl, newPost, newProject, pickFiles, toast, uploadAll } from '/panel/common.js';
+import { ROLES, faceCss, family, itemStyle, rolesCss } from '/look.js';
+import { addFont, api, ask, dialog, field, fileUrl, h, inEditor, library, mediaUrl, newPost, newProject, pickFiles, toast, uploadAll } from '/panel/common.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const { content, media } = JSON.parse($('#editor-data').textContent);
+const { content, media, fonts } = JSON.parse($('#editor-data').textContent);
 const saved = structuredClone(content);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // Contenido por ruta: "home.quote" o "projects.<id>.title" ---------------
 function slot(root, path) {
+  if (path.startsWith('style.')) {
+    const [, group, ...key] = path.split('.');
+    return [root.style[group], key.join('.')];
+  }
   const [a, b, c] = path.split('.');
   return c === undefined ? [root[a], b] : [root[a].find((x) => x.id === b), c];
 }
-const get = (path, root = content) => { const [o, k] = slot(root, path); return o?.[k]; };
+const get = (path, root = content) => { const [o, k] = slot(root, path); return o?.[k] ?? null; };
 const dirty = new Set();
 const past = [];
 const future = [];
@@ -44,9 +49,31 @@ const undo = () => travel(past, future, 'from');
 const redo = () => travel(future, past, 'to');
 
 // Pintar los cambios en la página -----------------------------------------
+const MOVABLE = '.about-img,.pic';
+function place(el, { x = 0, y = 0 }) {
+  el.classList.toggle('mv', Boolean(x || y));
+  el.style.setProperty('--x', `${x}px`);
+  el.style.setProperty('--y', `${y}px`);
+}
+const paintFonts = () => { $('#look').textContent = Object.values(fonts).map(faceCss).join('') + rolesCss(content.style.roles, fonts); };
+function renderStyle(path, value) {
+  const [, group, ...rest] = path.split('.');
+  const key = rest.join('.');
+  if (group === 'roles') paintFonts();
+  else if (group === 'flip') $({ about: '.about', services: '.home .cols', contact: '.contact' }[key])?.classList.toggle('flip', Boolean(value));
+  else {
+    $$(`[data-e="${key}"]`).forEach((el) => {
+      if ('placeholder' in el) return;
+      el.style.cssText = itemStyle(value, fonts);
+      el.classList.toggle('mv', Boolean(value?.x || value?.y));
+    });
+  }
+}
 function paintImg(img, value) {
   const m = media[value?.id];
   if (!m) return;
+  const box = img.closest(MOVABLE);
+  if (box) place(box, value);
   const url = (s) => fileUrl(value.id, s, m.ext);
   img.classList.remove('ph');
   img.srcset = m.sizes.map((s) => `${url(s)} ${s}w`).join(', ');
@@ -81,6 +108,9 @@ function renderList(path) {
 }
 function render(path) {
   const value = get(path);
+  if (path.startsWith('style.')) return renderStyle(path, value);
+  if (path.endsWith('.rows')) return renderList(path.replace(/rows$/, 'gallery'));
+  if (path.endsWith('.flip')) return void $('.cols').classList.toggle('flip', Boolean(value));
   if (/\.(photos|gallery)$/.test(path)) return renderList(path);
   if (path.endsWith('.facts')) {
     const dl = $(`[data-facts="${path}"]`);
@@ -129,12 +159,13 @@ function editText(el) {
   if (el.textContent.length > 60) range.collapse(false);
   getSelection().removeAllRanges();
   getSelection().addRange(range);
+  showTextTools(el);
   let cancelled = false;
   const multiline = el.tagName === 'P';
   const onKey = (ev) => {
     ev.stopPropagation();
-    if (ev.key === 'Escape') { cancelled = true; el.blur(); }
-    if (ev.key === 'Enter' && (!multiline || ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); el.blur(); }
+    if (ev.key === 'Escape') { cancelled = true; el.blur(); hideTextTools(); }
+    if (ev.key === 'Enter' && (!multiline || ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); el.blur(); hideTextTools(); }
   };
   const onPaste = (ev) => {
     ev.preventDefault();
@@ -155,6 +186,139 @@ function editText(el) {
     drawBar();
   }, { once: true });
   drawBar();
+}
+
+// Tipografía, alineación y posición de un texto ----------------------------
+const fontOptions = (first) => [h('option', { value: '' }, first), ...Object.values(fonts).sort((a, b) => a.name.localeCompare(b.name)).map((f) => h('option', { value: f.id, style: `font-family:'${family(f)}'` }, f.name)), h('option', { value: '+' }, 'Añadir otra tipografía…')];
+async function newFont() {
+  const font = await addFont();
+  if (!font) return null;
+  fonts[font.id] = font;
+  paintFonts();
+  toast(`«${font.name}» añadida.`);
+  return font.id;
+}
+/** Desplegable de tipografías. Elegir la última opción abre el diálogo para añadir una. */
+function fontSelect(value, first, onpick, label) {
+  let current = value ?? '';
+  const select = h('select', { 'aria-label': label });
+  const fill = () => { select.replaceChildren(...fontOptions(first)); select.value = current; };
+  select.addEventListener('change', async () => {
+    const id = select.value === '+' ? await newFont() : select.value;
+    if (id === null) { select.value = current; return; }
+    current = id;
+    fill();
+    onpick(id);
+  });
+  fill();
+  return select;
+}
+const textTools = h('div', { class: 'ui ed-tools', role: 'toolbar', 'aria-label': 'Aspecto del texto', hidden: true });
+let textFor = null;
+function hideTextTools() {
+  textTools.hidden = true;
+  textFor = null;
+}
+function setLook(path, patch) {
+  const next = Object.fromEntries(Object.entries({ ...get(`style.items.${path}`), ...patch }).filter(([, v]) => v));
+  change({ [`style.items.${path}`]: Object.keys(next).length ? next : null });
+}
+function showTextTools(el) {
+  const path = el.dataset.e;
+  const now = get(`style.items.${path}`) ?? {};
+  const free = el.matches('main :is(h1,h2,h3,p)') && !el.closest('a');
+  const align = [['left', 'Izquierda'], ['center', 'Centro'], ['right', 'Derecha']].map(([v, label]) => tool('', () => {
+    const on = get(`style.items.${path}`)?.align === v;
+    setLook(path, { align: on ? '' : v });
+    align.forEach((b) => b.setAttribute('aria-pressed', !on && b.dataset.v === v));
+  }, { class: `al ${v}`, 'data-v': v, title: `Alinear: ${label.toLowerCase()}`, 'aria-label': `Alinear: ${label.toLowerCase()}`, 'aria-pressed': now.align === v ? 'true' : 'false' }));
+  align.forEach((b) => b.append(h('i'), h('i'), h('i')));
+  textTools.replaceChildren(...[
+    fontSelect(now.font, 'Tipografía original', (id) => setLook(path, { font: id }), 'Tipografía de este texto'),
+    ...(free ? align : []),
+    free && innerWidth >= 810 && tool('Mover', () => startMove({ el, get: () => get(`style.items.${path}`) ?? {}, set: (p) => setLook(path, p) })),
+    tool('Restablecer', () => { change({ [`style.items.${path}`]: null }); hideTextTools(); }, { title: 'Volver a la tipografía y la posición originales' }),
+  ].filter(Boolean));
+  textFor = el;
+  textTools.hidden = false;
+  const r = el.getBoundingClientRect();
+  const height = textTools.offsetHeight;
+  textTools.style.top = `${(r.top > height + 14 ? r.top - height - 12 : r.bottom + 12) + scrollY}px`;
+  textTools.style.left = `${Math.max(8, Math.min(r.left, innerWidth - textTools.offsetWidth - 16)) + scrollX}px`;
+}
+document.addEventListener('pointerdown', (ev) => {
+  if (textFor && !ev.target.closest('.ed-tools,dialog') && !textFor.contains(ev.target)) hideTextTools();
+}, true);
+
+// Mover un texto o una foto, a saltos de 10 píxeles ------------------------
+let moving = null;
+function startMove(target) {
+  if (innerWidth < 1200) { toast('Para mover elementos usa una ventana de ordenador más ancha. En móvil y tableta se mantiene el orden.', true); return; }
+  editing?.blur();
+  hideTools();
+  hideTextTools();
+  moving?.end();
+  const { el } = target;
+  const clamp = (v) => Math.max(-600, Math.min(600, Math.round(v / 10) * 10));
+  let { x = 0, y = 0 } = target.get();
+  const show = () => place(el, { x, y });
+  const commit = () => { show(); target.set({ x, y }); };
+  const nudge = (dx, dy) => { x = clamp(x + dx); y = clamp(y + dy); commit(); };
+  const arrow = (label, text, dx, dy) => tool(text, () => nudge(dx, dy), { class: 'sq', 'aria-label': label, title: label });
+  const panel = h('div', { class: 'ui ed-move', role: 'toolbar', 'aria-label': 'Mover' }, h('span', {}, 'Arrastra o usa las flechas'),
+    arrow('Izquierda', '←', -10, 0), arrow('Arriba', '↑', 0, -10), arrow('Abajo', '↓', 0, 10), arrow('Derecha', '→', 10, 0),
+    tool('Volver a su sitio', () => { x = 0; y = 0; commit(); }), tool('Listo', () => moving?.end(), { class: 'main' }));
+  let from = null;
+  const down = (ev) => { ev.preventDefault(); from = { px: ev.clientX, py: ev.clientY, x, y }; el.setPointerCapture(ev.pointerId); };
+  const drag = (ev) => { if (from) { x = clamp(from.x + ev.clientX - from.px); y = clamp(from.y + ev.clientY - from.py); show(); } };
+  const up = () => { if (from) { from = null; commit(); } };
+  const events = { pointerdown: down, pointermove: drag, pointerup: up, pointercancel: up };
+  Object.entries(events).forEach(([k, f]) => el.addEventListener(k, f));
+  el.classList.add('ed-moving');
+  document.body.append(panel);
+  panel.querySelector('button').focus({ preventScroll: true });
+  moving = {
+    nudge,
+    end: () => {
+      Object.entries(events).forEach(([k, f]) => el.removeEventListener(k, f));
+      el.classList.remove('ed-moving');
+      panel.remove();
+      moving = null;
+    },
+  };
+}
+
+/** Tipografías de toda la web y disposición de la portada. */
+function design() {
+  const list = h('div', { class: 'two' });
+  const picked = {};
+  const draw = () => list.replaceChildren(...Object.entries(ROLES).map(([role, [label]]) => {
+    const now = picked[role] ?? get(`style.roles.${role}`) ?? '';
+    return field(label, fontSelect(now, `${fonts[role].name} (original)`, (id) => { picked[role] = id; draw(); }, label));
+  }));
+  draw();
+  const mine = h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px' });
+  const drawMine = () => mine.replaceChildren(...Object.values(fonts).filter((f) => f.custom).map((f) => tool(`Borrar ${f.name}`, async () => {
+    if (!(await ask(`¿Borrar «${f.name}»?`, 'Dejará de aparecer en la lista de tipografías.', 'Borrar tipografía', true))) return;
+    if (await run(() => api('DELETE', `fonts/${f.id}`))) { delete fonts[f.id]; draw(); drawMine(); }
+  }, { class: 'danger' })));
+  drawMine();
+  const flips = $('.home') && Object.entries({ about: 'Sobre mí: foto a la izquierda', services: 'Proyectos: textos y fotos a la izquierda, lista a la derecha', contact: 'Contacto: foto a la izquierda, formulario a la derecha' })
+    .map(([key, label]) => [key, label, h('input', { type: 'checkbox', checked: Boolean(get(`style.flip.${key}`)) })]);
+  dialog({
+    title: 'Diseño de toda la web', action: 'Aplicar',
+    body: [
+      h('p', { class: 'hint' }, 'Cambia la tipografía de cada grupo de textos. Para cambiar un solo texto, haz doble clic en él.'), list,
+      h('div', {}, h('button', { type: 'button', onclick: async () => { if (await newFont()) { draw(); drawMine(); } } }, 'Añadir tipografía')), mine,
+      flips && h('h3', {}, 'Disposición de la portada'), flips && flips.map(([, label, input]) => h('label', { class: 'check' }, input, label)),
+    ],
+    submit: () => {
+      change({
+        ...Object.fromEntries(Object.entries(picked).map(([role, id]) => [`style.roles.${role}`, id || null])),
+        ...Object.fromEntries((flips || []).filter(([key, , input]) => input.checked !== Boolean(get(`style.flip.${key}`))).map(([key, , input]) => [`style.flip.${key}`, input.checked])),
+      });
+    },
+  });
 }
 
 function editFacts(path) {
@@ -183,6 +347,7 @@ function editFacts(path) {
 
 // Fotos --------------------------------------------------------------------
 /** Referencia a una foto suelta o a la posición k de una lista. */
+const keepPlace = (now, image) => ({ ...(now?.x && { x: now.x }), ...(now?.y && { y: now.y }), id: image.id });
 const photoRef = (el) => {
   const box = el.closest('.pic[data-list]');
   if (box) {
@@ -207,7 +372,7 @@ async function upload(files) {
 }
 async function replacePhoto(ref) {
   const [image] = await upload(await pickFiles(false));
-  if (image) ref.set(image);
+  if (image) ref.set(keepPlace(ref.get(), image));
 }
 async function addPhotos(path, files) {
   const images = await upload(files);
@@ -243,7 +408,7 @@ async function editPhoto(ref) {
   };
   frame.addEventListener('pointerdown', (ev) => { frame.setPointerCapture(ev.pointerId); point(ev); });
   frame.addEventListener('pointermove', point);
-  const swap = (images) => { if (images?.[0]) { value = { id: images[0].id }; draw(); } };
+  const swap = (images) => { if (images?.[0]) { value = keepPlace(value, images[0]); draw(); } };
   const done = dialog({
     title: 'Foto', wide: true, action: 'Aplicar',
     body: [
@@ -272,8 +437,21 @@ function hideTools() {
 }
 const tool = (label, onclick, props = {}) => h('button', { type: 'button', onclick, ...props }, label);
 
+/** Fotos por fila en la galería. */
+function perRow(list, k) {
+  const path = list.replace(/gallery$/, 'rows');
+  const rows = [...get(path)];
+  let r = 0;
+  for (let i = rows[0] ?? 2; i <= k; i += rows[r] ?? 2) r += 1;
+  while (rows.length <= r) rows.push(2);
+  const select = h('select', { 'aria-label': 'Fotos en esta fila', onchange: () => change({ [path]: rows.with(r, Number(select.value)) }) },
+    [1, 2, 4].map((n) => h('option', { value: n }, `${n} por fila`)));
+  select.value = rows[r];
+  return select;
+}
+
 function showTools(el) {
-  if (!el || toolsFor === el || editing) return;
+  if (!el || toolsFor === el || editing || moving || textFor) return;
   const target = el.matches('.card') ? el.querySelector('.card-img') : el;
   let buttons;
   if (el.matches('.card')) {
@@ -292,7 +470,13 @@ function showTools(el) {
     ];
   } else {
     const ref = photoRef(el);
-    buttons = [tool('Cambiar', () => replacePhoto(ref)), tool('Encuadrar', () => editPhoto(ref))];
+    const box = el.closest(MOVABLE);
+    buttons = [tool('Cambiar', () => replacePhoto(ref)), tool('Encuadrar', () => editPhoto(ref)),
+      box && innerWidth >= 810 && tool('Mover', () => startMove({
+        // La lista se vuelve a dibujar con cada cambio: se busca la foto otra vez al guardar.
+        el: box, get: ref.get, set: ({ x, y }) => { const { x: _x, y: _y, ...rest } = ref.get(); ref.set({ ...rest, ...(x && { x }), ...(y && { y }) }); },
+      }))];
+    if (ref.list?.endsWith('.gallery')) buttons.push(perRow(ref.list, ref.k));
     if (ref.list) {
       const { list, k } = ref;
       const items = get(list);
@@ -350,6 +534,7 @@ function pageSettings() {
   const listed = project && h('input', { type: 'checkbox', checked: item.listed });
   const cat = project && h('select', {}, content.categories.map((c) => h('option', { value: c.id }, c.listTitle)));
   if (cat) cat.value = item.category;
+  const flip = project && h('input', { type: 'checkbox', checked: Boolean(item.flip) });
   const next = project && h('select', {}, h('option', { value: '' }, 'Ninguno'), content.projects.filter((p) => p !== item).map((p) => h('option', { value: p.id }, p.listTitle || p.title)));
   if (next) next.value = item.next || '';
   const date = post && h('input', { type: 'date', value: item.date });
@@ -358,12 +543,13 @@ function pageSettings() {
     body: [
       h('label', { class: 'check' }, shown, 'Visible en la web'),
       project && h('label', { class: 'check' }, listed, 'Aparece en la página Proyectos'),
+      project && h('label', { class: 'check' }, flip, 'Fotos a la izquierda y texto a la derecha'),
       cat && field('Categoría', cat), next && field('Siguiente proyecto', next, 'Enlace al final de la página.'), date && field('Fecha', date),
     ],
     submit: () => {
       change({
         [`${base}.hidden`]: !shown.checked,
-        ...(project ? { [`${base}.listed`]: listed.checked, [`${base}.category`]: cat.value, [`${base}.next`]: next.value } : { [`${base}.date`]: date.value }),
+        ...(project ? { [`${base}.listed`]: listed.checked, ...(flip.checked !== Boolean(item.flip) ? { [`${base}.flip`]: flip.checked } : {}), [`${base}.category`]: cat.value, [`${base}.next`]: next.value } : { [`${base}.date`]: date.value }),
       });
     },
   }).then((r) => { if (r === 'remove') remove(kind, item); });
@@ -386,7 +572,7 @@ const pages = h('select', { 'aria-label': 'Página que estás editando', onchang
   content.posts.length ? h('optgroup', { label: 'Publicaciones' }, content.posts.map((p) => h('option', { value: `/publicaciones/${p.slug}?editar` }, p.title))) : null);
 pages.value = `${here}?editar`;
 const bar = h('div', { class: 'ui ed-bar', role: 'region', 'aria-label': 'Editor' },
-  tool('Panel', () => go('/panel')), pages, (project || post) && tool('Ajustes', pageSettings), undoBtn, redoBtn,
+  tool('Panel', () => go('/panel')), pages, (project || post) && tool('Ajustes', pageSettings), tool('Diseño', design), undoBtn, redoBtn,
   state, tool('Ver la web', () => go(encodeURI(here)), { class: 'wide-only' }), saveBtn);
 
 function drawBar() {
@@ -458,7 +644,7 @@ function openEditor(t) {
   return ref && editPhoto(ref);
 }
 document.addEventListener('dblclick', (ev) => {
-  if (inUi(ev.target) || ev.target.closest('.ed-add') || ev.target.isContentEditable) return;
+  if (moving || inUi(ev.target) || ev.target.closest('.ed-add') || ev.target.isContentEditable) return;
   ev.preventDefault();
   openEditor(ev.target);
 });
@@ -476,6 +662,7 @@ document.addEventListener('click', async (ev) => {
     return undefined;
   }
   if (t.closest('a,button,label')) ev.preventDefault();
+  if (moving) return undefined;
   if (t.closest('.burger')) return $('.nav').classList.toggle('is-open');
   // En el móvil basta un toque para escribir; en las fotos aparecen sus acciones.
   if (touch && t.closest('[data-e]:not(img),[data-facts]') && !t.isContentEditable) return openEditor(t);
@@ -492,12 +679,15 @@ document.addEventListener('pointermove', (ev) => {
 document.addEventListener('focusin', (ev) => { if (ev.target.matches?.(':focus-visible') && !inUi(ev.target)) { const el = holder(ev.target); if (el) showTools(el); } });
 document.addEventListener('keydown', (ev) => {
   if (ev.target.closest?.('dialog')) return;
+  const step = moving && !ev.target.isContentEditable && { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[ev.key];
+  if (step) { ev.preventDefault(); moving.nudge(...step); return; }
+  if (moving && ev.key === 'Escape') { moving.end(); return; }
   const mod = ev.ctrlKey || ev.metaKey;
   const key = ev.key.toLowerCase();
   if (mod && key === 's') { ev.preventDefault(); save(); } else if (mod && key === 'z') { ev.preventDefault(); if (ev.shiftKey) redo(); else undo(); } else if (mod && key === 'y') { ev.preventDefault(); redo(); } else if (ev.key === 'Enter' && !inUi(ev.target) && !ev.target.closest('.ed-add') && !ev.target.isContentEditable) {
     ev.preventDefault();
     openEditor(ev.target);
-  } else if (ev.key === 'Escape') hideTools();
+  } else if (ev.key === 'Escape') { hideTools(); hideTextTools(); }
 });
 
 // Soltar fotos del ordenador encima de una foto (la cambia) o de una lista (las añade).
@@ -519,11 +709,11 @@ document.addEventListener('drop', async (ev) => {
   if (el.dataset.add) return void addPhotos(el.dataset.add, files);
   const ref = photoRef(el);
   const [image] = await upload(files.slice(0, 1));
-  if (image) ref.set(image);
+  if (image) ref.set(keepPlace(ref.get(), image));
 });
 
 // Preparar la página
-document.body.append(tools, bar);
+document.body.append(tools, textTools, bar);
 $$('a,img').forEach((el) => { el.draggable = false; });
 $$('main a,header a,footer a').forEach((a) => a.setAttribute('tabindex', -1));
 $$('[data-e]:not(input,textarea),.pic[data-list],[data-facts]').forEach((el) => {

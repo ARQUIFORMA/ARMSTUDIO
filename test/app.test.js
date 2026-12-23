@@ -154,6 +154,33 @@ test('el formulario valida, filtra robots y limita los envíos', async () => {
   assert.equal((await call('PATCH', `/api/requests/${id}`, { cookie: editor, body: { notes: 'x' } })).status, 403);
 });
 
+test('tipografía y posición: solo valores válidos, y la web los aplica', async () => {
+  const upload = (raw, name = 'Mi Letra') => call('POST', `/api/fonts?name=${encodeURIComponent(name)}&weight=700`, { cookie: editor, raw });
+  const file = fs.readFileSync(path.join(root, 'public/fonts/italiana-400.woff2'));
+  assert.equal((await call('POST', '/api/fonts?name=x', { raw: file })).status, 401);
+  assert.equal((await upload(Buffer.from('<script>'))).status, 415);
+  assert.equal((await upload(file, 'a"}b')).status, 400);
+  assert.equal((await upload(file, 'lora')).status, 409);
+  const { font } = (await upload(file)).json;
+  assert.equal((await call('GET', `/fonts/${font.faces[0].file}`)).headers.get('content-type'), 'font/woff2');
+
+  const set = (path, value) => edit([{ path, prev: null, value }]);
+  for (const [p, v] of [['style.roles.jost', 'nada'], ['style.roles.otro', 'lora'], ['style.items.home.nada', { x: 10 }], ['style.items.home.quote', { x: 9999 }],
+    ['style.items.home.quote', { align: 'left;color:red' }], ['style.items.style.items.home.quote', { x: 10 }], ['style.items.home.hero', { x: 10 }], ['style.__proto__.x', true]]) {
+    assert.equal((await set(p, v)).status, 400, p);
+  }
+  assert.ok(!(await call('GET', '/')).text.includes('--jost:"arm'));
+  assert.equal((await set('style.roles.jost', 'lora')).status, 200);
+  assert.equal((await set('style.items.home.quote', { font: font.id, align: 'left', x: -40 })).status, 200);
+  assert.equal((await set('style.flip.about', true)).status, 200);
+  const { text } = await call('GET', '/');
+  assert.ok(text.includes(':root{--jost:"arm-lora"}') && text.includes(`/fonts/${font.faces[0].file}`) && text.includes('class="about flip"'));
+  assert.ok(text.includes(`<p class="t quote mv" style="font-family:&#39;arm-${font.id}&#39;,sans-serif;text-align:left;--x:-40px;--y:0px">`));
+  assert.equal((await call('DELETE', `/api/fonts/${font.id}`, { cookie: editor })).status, 409);
+  assert.equal((await edit([{ path: 'style.items.home.quote', prev: { x: -40, font: font.id, align: 'left' }, value: null }])).status, 200);
+  assert.equal((await call('DELETE', `/api/fonts/${font.id}`, { cookie: editor })).status, 200);
+});
+
 test('los ajustes rechazan direcciones que no son de Apps Script', async () => {
   assert.equal((await call('PATCH', '/api/settings', { cookie: admin, body: { sheetsUrl: 'http://localhost/x' } })).status, 400);
 });

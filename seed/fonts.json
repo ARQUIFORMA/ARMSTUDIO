@@ -1,0 +1,261 @@
+{
+ "bodoni-moda": {
+  "id": "bodoni-moda",
+  "name": "Bodoni Moda",
+  "faces": [
+   {
+    "file": "bodoni-moda-400-700.woff2",
+    "weight": "400 700",
+    "style": "normal"
+   }
+  ]
+ },
+ "cinzel": {
+  "id": "cinzel",
+  "name": "Cinzel",
+  "faces": [
+   {
+    "file": "cinzel-400-700.woff2",
+    "weight": "400 700",
+    "style": "normal"
+   }
+  ]
+ },
+ "cormorant": {
+  "id": "cormorant",
+  "name": "Cormorant",
+  "original": true,
+  "faces": []
+ },
+ "cormorant-garamond": {
+  "id": "cormorant-garamond",
+  "name": "Cormorant Garamond",
+  "faces": [
+   {
+    "file": "cormorant-garamond-300-700.woff2",
+    "weight": "300 700",
+    "style": "normal"
+   }
+  ]
+ },
+ "dm-sans": {
+  "id": "dm-sans",
+  "name": "DM Sans",
+  "faces": [
+   {
+    "file": "dm-sans-300-700.woff2",
+    "weight": "300 700",
+    "style": "normal"
+   }
+  ]
+ },
+ "dmserif": {
+  "id": "dmserif",
+  "name": "DM Serif Display",
+  "original": true,
+  "faces": []
+ },
+ "eb-garamond": {
+  "id": "eb-garamond",
+  "name": "EB Garamond",
+  "faces": [
+   {
+    "file": "eb-garamond-400-700.woff2",
+    "weight": "400 700",
+    "style": "normal"
+   }
+  ]
+ },
+ "great-vibes": {
+  "id": "great-vibes",
+  "name": "Great Vibes",
+  "faces": [
+   {
+    "file": "great-vibes-400.woff2",
+    "weight": "400",
+    "style": "normal"
+   }
+  ]
+ },
+ "inter": {
+  "id": "inter",
+  "name": "Inter",
+  "original": true,
+  "faces": []
+ },
+ "italiana": {
+  "id": "italiana",
+  "name": "Italiana",
+  "faces": [
+   {
+    "file": "italiana-400.woff2",
+    "weight": "400",
+    "style": "normal"
+   }
+  ]
+ },
+ "josefin-sans": {
+  "id": "josefin-sans",
+  "name": "Josefin Sans",
+  "faces": [
+   {
+    "file": "josefin-sans-300-700.woff2",
+    "weight": "300 700",
+    "style": "normal"
+   }
+  ]
+ },
+ "jost": {
+  "id": "jost",
+  "name": "Jost",
+  "original": true,
+  "faces": []
+ },
+ "lato": {
+  "id": "lato",
+  "name": "Lato",
+  "faces": [
+   {
+    "file": "lato-300.woff2",
+    "weight": "300",
+    "style": "normal"
+   },
+   {
+    "file": "lato-400.woff2",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "lato-700.woff2",
+    "weight": "700",
+    "style": "normal"
+   }
+  ]
+ },
+ "libre-baskerville": {
+  "id": "libre-baskerville",
+  "name": "Libre Baskerville",
+  "faces": [
+   {
+    "file": "libre-baskerville-400-700.woff2",
+    "weight": "400 700",
+    "style": "normal"
+   }
+  ]
+ },
+ "lora": {
+  "id": "lora",
+  "name": "Lora",
+  "faces": [
+   {
+    "file": "lora-400-700.woff2",
+    "weight": "400 700",
+    "style": "normal"
+   }
+  ]
+ },
+ "manrope": {
+  "id": "manrope",
+  "name": "Manrope",
+  "faces": [
+   {
+    "file": "manrope-300-700.woff2",
+    "weight": "300 700",
+    "style": "normal"
+   }
+  ]
+ },
+ "montserrat": {
+  "id": "montserrat",
+  "name": "Montserrat",
+  "faces": [
+   {
+    "file": "montserrat-300-700.woff2",
+    "weight": "300 700",
+    "style": "normal"
+   }
+  ]
+ },
+ "mulish": {
+  "id": "mulish",
+  "name": "Mulish",
+  "original": true,
+  "faces": []
+ },
+ "open-sans": {
+  "id": "open-sans",
+  "name": "Open Sans",
+  "faces": [
+   {
+    "file": "open-sans-300-700.woff2",
+    "weight": "300 700",
+    "style": "normal"
+   }
+  ]
+ },
+ "playfair-display": {
+  "id": "playfair-display",
+  "name": "Playfair Display",
+  "faces": [
+   {
+    "file": "playfair-display-400-700.woff2",
+    "weight": "400 700",
+    "style": "normal"
+   }
+  ]
+ },
+ "poppins": {
+  "id": "poppins",
+  "name": "Poppins",
+  "faces": [
+   {
+    "file": "poppins-300.woff2",
+    "weight": "300",
+    "style": "normal"
+   },
+   {
+    "file": "poppins-400.woff2",
+    "weight": "400",
+    "style": "normal"
+   },
+   {
+    "file": "poppins-500.woff2",
+    "weight": "500",
+    "style": "normal"
+   },
+   {
+    "file": "poppins-600.woff2",
+    "weight": "600",
+    "style": "normal"
+   },
+   {
+    "file": "poppins-700.woff2",
+    "weight": "700",
+    "style": "normal"
+   }
+  ]
+ },
+ "raleway": {
+  "id": "raleway",
+  "name": "Raleway",
+  "original": true,
+  "faces": []
+ },
+ "switzer": {
+  "id": "switzer",
+  "name": "Switzer",
+  "original": true,
+  "faces": []
+ },
+ "work-sans": {
+  "id": "work-sans",
+  "name": "Work Sans",
+  "faces": [
+   {
+    "file": "work-sans-300-700.woff2",
+    "weight": "300 700",
+    "style": "normal"
+   }
+  ]
+ }
+}
