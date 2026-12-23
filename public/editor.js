@@ -1,6 +1,6 @@
 // Editor visual: se trabaja sobre la propia web, con doble clic en textos y fotos.
-import { ROLES, faceCss, family, itemStyle, rolesCss } from '/look.js';
-import { addFont, api, ask, dialog, field, fileUrl, h, inEditor, library, mediaUrl, newPost, newProject, pickFiles, toast, uploadAll } from '/panel/common.js';
+import { ROLES, faceCss, family, itemStyle, rolesCss } from './look.js';
+import { BASE, addFont, api, ask, currentPage, dialog, field, fileUrl, h, inEditor, library, mediaUrl, newPost, newProject, open, pickFiles, toast, uploadAll } from './panel/common.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -55,7 +55,7 @@ function place(el, { x = 0, y = 0 }) {
   el.style.setProperty('--x', `${x}px`);
   el.style.setProperty('--y', `${y}px`);
 }
-const paintFonts = () => { $('#look').textContent = Object.values(fonts).map(faceCss).join('') + rolesCss(content.style.roles, fonts); };
+const paintFonts = () => { $('#look').textContent = Object.values(fonts).map((f) => faceCss(f, BASE)).join('') + rolesCss(content.style.roles, fonts); };
 function renderStyle(path, value) {
   const [, group, ...rest] = path.split('.');
   const key = rest.join('.');
@@ -518,11 +518,11 @@ const remove = (kind, item, el) => run(async () => {
   for (const steps of [past, future]) steps.length = 0;
   hideTools();
   toast('Borrado.');
-  if (el) { el.remove(); drawBar(); } else { dirty.clear(); location.href = kind === 'projects' ? '/proyectos?editar' : '/publicaciones?editar'; }
+  if (el) { el.remove(); drawBar(); } else { dirty.clear(); open(kind === 'projects' ? '/proyectos?editar' : '/publicaciones?editar'); }
 });
 
 // Proyecto o publicación abiertos ------------------------------------------
-const here = decodeURIComponent(location.pathname).normalize('NFC');
+const here = currentPage();
 const project = content.projects.find((p) => p.path === here);
 const post = content.posts.find((p) => `/publicaciones/${p.slug}` === here);
 
@@ -573,7 +573,7 @@ const pages = h('select', { 'aria-label': 'Página que estás editando', onchang
 pages.value = `${here}?editar`;
 const bar = h('div', { class: 'ui ed-bar', role: 'region', 'aria-label': 'Editor' },
   tool('Panel', () => go('/panel')), pages, (project || post) && tool('Ajustes', pageSettings), tool('Diseño', design), undoBtn, redoBtn,
-  state, tool('Ver la web', () => go(encodeURI(here)), { class: 'wide-only' }), saveBtn);
+  state, tool('Ver la web', () => go(here), { class: 'wide-only' }), saveBtn);
 
 function drawBar() {
   const n = dirty.size;
@@ -598,7 +598,7 @@ async function save() {
       o[k] = structuredClone(value);
       if (same(get(path), value)) dirty.delete(path);
     });
-    toast('Guardado. Ya se ve en la web.');
+    toast('Guardado. En un minuto se verá en la web.');
     return true;
   } catch (err) {
     toast(err.status === 401 ? 'Tu sesión ha terminado. Entra en el panel en otra pestaña y vuelve a pulsar Guardar aquí.' : err.message, true);
@@ -628,7 +628,7 @@ async function settle() {
 }
 async function go(url) {
   if (!(await settle())) return false;
-  location.href = url;
+  open(url);
   return true;
 }
 addEventListener('beforeunload', (ev) => { if (dirty.size || editing || busy) ev.preventDefault(); });
@@ -658,7 +658,7 @@ document.addEventListener('click', async (ev) => {
     if (add.dataset.add) return addPhotos(add.dataset.add, await pickFiles());
     if (!(await settle())) return undefined;
     const r = await (add.dataset.new === 'posts' ? newPost(media) : newProject(content, media, add.dataset.category));
-    if (r) location.href = inEditor(r.path);
+    if (r) open(inEditor(r.path));
     return undefined;
   }
   if (t.closest('a,button,label')) ev.preventDefault();

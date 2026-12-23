@@ -121,13 +121,14 @@
       button.classList.add('is-busy');
       say('');
       try {
-        const res = await fetch(form.action, {
+        if (!form.dataset.api) throw new Error('El formulario todavía no está conectado. Escríbenos por email o por WhatsApp.');
+        // Sin cabeceras propias: Google solo acepta peticiones sencillas desde otra web.
+        const res = await fetch(form.dataset.api, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), ms: Date.now() - started }),
+          body: JSON.stringify({ method: 'POST', path: 'contacto', body: { ...Object.fromEntries(new FormData(form)), ms: Date.now() - started } }),
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error);
+        const data = await res.json().catch(() => ({ status: 500 }));
+        if (data.status !== 200) throw new Error(data.error || 'No se ha podido enviar. Inténtalo de nuevo; tu mensaje sigue aquí.');
         form.reset();
         const before = label.textContent;
         label.textContent = 'Enviado';

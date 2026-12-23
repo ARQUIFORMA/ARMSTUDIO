@@ -1,4 +1,8 @@
 // Funciones compartidas por el editor visual y el panel.
+import { API, BASE, RAW } from '../config.js';
+import { fromGoogle } from '../google-fonts.js';
+
+export { BASE };
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -19,22 +23,46 @@ export class ApiError extends Error {
   }
 }
 
+// Sesión y contraseñas ------------------------------------------------
+export const session = {
+  get: () => localStorage.getItem('arm_session') ?? '',
+  set: (token) => localStorage.setItem('arm_session', token),
+  clear: () => localStorage.removeItem('arm_session'),
+};
+const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
+/** La contraseña no sale del navegador: se envía una clave derivada de ella. */
+export async function secret(username, password) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const salt = enc.encode(`arm-studio:${username.trim().toLowerCase()}`);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, key, 256));
+}
+export async function newSecret(username, password) {
+  if (password.length < 10) throw new ApiError('La contraseña debe tener al menos 10 caracteres.', 400);
+  return secret(username, password);
+}
+
+/** Llama a la aplicación web de Google. Siempre es un POST sin cabeceras propias, lo único que Google acepta desde otra web. */
 export async function api(method, path, body) {
+  if (!API) throw new ApiError('La web todavía no está conectada con Google. Sigue los pasos de INSTALAR.md.', 0);
   const raw = body instanceof Blob;
-  let res;
+  let data;
   try {
-    res = await fetch(`/api/${path}`, {
-      method,
-      headers: { 'X-Arm': '1', ...(body && !raw ? { 'Content-Type': 'application/json' } : {}) },
-      body: raw ? body : body && JSON.stringify(body),
-    });
-  } catch {
+    const res = await fetch(API, { method: 'POST', body: JSON.stringify({ method, path, token: session.get(), ...(raw ? { data: await base64(body) } : { body }) }) });
+    data = await res.json();
+  } catch (err) {
+    if (err instanceof SyntaxError) throw new ApiError('Google no ha respondido bien. Espera un momento y vuelve a intentarlo.', 502);
     throw new ApiError('No hay conexión. Comprueba internet y vuelve a intentarlo.', 0);
   }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(data.error || 'Algo ha fallado. Inténtalo de nuevo.', res.status);
+  if (data.status !== 200) throw new ApiError(data.error || 'Algo ha fallado. Inténtalo de nuevo.', data.status);
   return data;
 }
+const base64 = (blob) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(',') + 1));
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(blob);
+});
 
 export function toast(text, bad = false) {
   let box = document.querySelector('.toasts');
@@ -134,7 +162,9 @@ export async function uploadPhoto(file) {
     blobs = await Promise.all(canvases.map((c) => toBlob(c, type, 0.86)));
   }
   const q = new URLSearchParams({ w, h: h0, sizes: sizes.join(), lengths: blobs.map((b) => b.size).join() });
-  return api('POST', `media?${q}`, new Blob(blobs, { type: 'application/octet-stream' }));
+  const r = await api('POST', `media?${q}`, new Blob(blobs, { type: 'application/octet-stream' }));
+  sizes.forEach((size, i) => { local.set(`${r.id}-${size}.${r.media.ext}`, URL.createObjectURL(blobs[i])); });
+  return r;
 }
 
 export function pickFiles(multiple = true) {
@@ -167,7 +197,17 @@ export async function uploadAll(files, media, onProgress = () => {}) {
   return done;
 }
 
-export const fileUrl = (id, size, ext) => `/media/${id}-${size}.${ext}`;
+// Una foto recién subida tarda en estar en la web: mientras tanto se muestra la de este navegador.
+const local = new Map();
+export const fileUrl = (id, size, ext) => local.get(`${id}-${size}.${ext}`) ?? `${BASE}/media/${id}-${size}.${ext}`;
+addEventListener('error', (ev) => {
+  const img = ev.target;
+  const at = img.src?.indexOf(`${BASE}/media/`);
+  if (img.tagName !== 'IMG' || !(at >= 0) || img.src.startsWith(RAW)) return;
+  const file = img.src.slice(at + BASE.length);
+  img.removeAttribute('srcset');
+  img.src = RAW + file;
+}, true);
 export const mediaUrl = (media, id, width) => {
   const m = media[id];
   return m ? fileUrl(id, m.sizes.find((s) => s >= width) ?? m.sizes.at(-1), m.ext) : '';
@@ -271,15 +311,21 @@ export function addFont() {
       h('p', { class: 'hint' }, 'Usa solo tipografías con licencia para web.'),
     ],
     submit: async () => {
-      if (!files.length) {
-        if (!google.value.trim()) throw new Error('Escribe un nombre o elige los archivos.');
-        return (await api('POST', 'fonts/google', { name: google.value })).font;
+      let faces;
+      const label = files.length ? name.value.trim() : google.value.trim().replace(/\s+/g, ' ');
+      if (files.length) {
+        if (!label) throw new Error('Ponle un nombre a la tipografía.');
+        faces = files.map((f) => ({ weight: weightOf(f.name), style: /italic|oblique/i.test(f.name) ? 'italic' : 'normal', data: f }));
+      } else {
+        if (!label) throw new Error('Escribe un nombre o elige los archivos.');
+        faces = await fromGoogle(label);
       }
-      if (!name.value.trim()) throw new Error('Ponle un nombre a la tipografía.');
-      let font;
-      for (const f of files) {
-        const q = new URLSearchParams({ name: name.value.trim(), weight: weightOf(f.name), style: /italic|oblique/i.test(f.name) ? 'italic' : 'normal' });
-        ({ font } = await api('POST', `fonts?${q}`, f));
+      faces = await Promise.all(faces.map(async (f) => ({ ...f, data: await base64(f.data) })));
+      const { font } = await api('POST', 'fonts', { name: label, faces });
+      // Hasta que GitHub la sirva, se usa la copia de este navegador.
+      for (const face of font.faces) {
+        const own = faces.find((f) => f.weight === face.weight && f.style === face.style);
+        if (own) face.src = `data:font/${face.file.split('.').pop()};base64,${own.data}`;
       }
       return font;
     },
@@ -334,4 +380,12 @@ export function newPost(media) {
   });
 }
 
-export const inEditor = (path) => `${encodeURI(path)}?editar`;
+// Direcciones ----------------------------------------------------------
+// Dentro del editor, «/ruta?editar» abre esa página para editarla y «/ruta» la web pública.
+export const inEditor = (path) => `${path}?editar`;
+export function link(url) {
+  if (url.endsWith('?editar')) return `${BASE}/panel/editar.html?pagina=${encodeURIComponent(url.slice(0, -7))}`;
+  return url === '/panel' ? `${BASE}/panel/` : BASE + encodeURI(url);
+}
+export const open = (url) => { location.href = link(url); };
+export const currentPage = () => new URLSearchParams(location.search).get('pagina') || '/';

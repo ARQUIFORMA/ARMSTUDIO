@@ -6,7 +6,7 @@
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
-    "start": "node server.js",
+    "start": "node tools/prueba/arrancar.js",
     "test": "node --test"
   }
 }

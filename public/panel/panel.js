@@ -1,7 +1,7 @@
-import { api, ask, dialog, field, h, inEditor, mediaUrl, newPost, newProject, toast } from './common.js';
+import { api, ask, dialog, field, fileUrl, h, inEditor, link, mediaUrl, newPost, newProject, newSecret, open, secret, session, toast } from './common.js';
 
 const app = document.getElementById('app');
-const LOGO = '/media/n4DklPpV2nDBGs3q3zi6ny4nz8-512.webp';
+const LOGO = fileUrl('n4DklPpV2nDBGs3q3zi6ny4nz8', 512, 'webp');
 const when = (iso) => new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 const dayText = (d) => new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(d));
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -36,11 +36,13 @@ function gate(setup, message = '') {
       go.disabled = true;
       error.textContent = '';
       try {
-        const body = { username: username.value, password: password.value, ...(setup ? { code: code.value, name: name.value } : {}) };
-        ({ user } = await api('POST', setup ? 'setup' : 'login', body));
+        const key = await (setup ? newSecret : secret)(username.value, password.value);
+        const r = await api('POST', setup ? 'setup' : 'login', { username: username.value, secret: key, ...(setup ? { code: code.value, name: name.value } : {}) });
+        session.set(r.token);
+        user = r.user;
         const back = new URLSearchParams(location.search).get('volver');
         // Solo rutas de esta misma web.
-        if (back && /^\/(?![/\\])/.test(back)) location.href = `${back}?editar`;
+        if (back && /^\/(?![/\\])/.test(back)) open(inEditor(back));
         else start();
       } catch (err) {
         error.textContent = err.message;
@@ -49,8 +51,9 @@ function gate(setup, message = '') {
       }
     },
   }, h('img', { src: LOGO, alt: 'ARM Interior Design' }), h('h1', { style: 'font-size:28px;text-align:center' }, setup ? 'Crea el administrador' : 'Entrar en el panel'),
-  setup && field('Código de instalación', code, 'Aparece al arrancar el servidor.'), setup && field('Tu nombre', name),
-  field('Usuario', username), field('Contraseña', password, setup ? 'Al menos 10 caracteres.' : null), error, go)));
+  setup && field('Código de instalación', code, 'Lo da la hoja de Google, en el menú ARM Studio.'), setup && field('Tu nombre', name),
+  field('Usuario', username), field('Contraseña', password, setup ? 'Al menos 10 caracteres.' : null), error, go,
+  !setup && button('Tengo un código de instalación', () => gate(true)))));
   (setup ? code : username).focus();
 }
 
@@ -74,7 +77,7 @@ function start() {
   const links = Object.entries(SECTIONS).filter(([, s]) => !s[2] || s[2]()).map(([id, [label]]) => h('a', { href: `#${id}` }, label, id === 'solicitudes' && badge));
   app.replaceChildren(h('div', { class: 'shell' }, h('nav', { class: 'menu', 'aria-label': 'Panel' }, h('img', { src: LOGO, alt: 'ARM' }), links,
     h('p', { class: 'who' }, user.name),
-    button('Salir', async () => { await run(() => api('POST', 'logout')); location.href = '/panel'; })), view));
+    button('Salir', async () => { await run(() => api('POST', 'logout')); session.clear(); open('/panel'); })), view));
   show();
   if (user.seesRequests) run(async () => count((await api('GET', 'requests')).requests));
 }
@@ -103,7 +106,7 @@ const head = (title, lead, ...actions) => [h('div', { class: 'head' }, h('h1', {
 // Proyectos y publicaciones --------------------------------------------------
 const setHidden = (kind, item, hidden) => run(async () => {
   await api('POST', 'changes', { changes: [{ path: `${kind}.${item.id}.hidden`, value: hidden }, ...(kind === 'projects' && !hidden ? [{ path: `projects.${item.id}.listed`, value: true }] : [])] });
-  toast(hidden ? 'Oculto. Ya no se ve en la web.' : 'Publicado. Ya se ve en la web.');
+  toast(hidden ? 'Oculto. En un minuto dejará de verse en la web.' : 'Publicado. En un minuto se verá en la web.');
   show();
 });
 const removeItem = (kind, item, name) => run(async () => {
@@ -115,11 +118,11 @@ const removeItem = (kind, item, name) => run(async () => {
 
 async function projects() {
   const { content, media } = await api('GET', 'content');
-  const create = async () => { const r = await newProject(content, media); if (r) location.href = inEditor(r.path); };
+  const create = async () => { const r = await newProject(content, media); if (r) open(inEditor(r.path)); };
   const move = (id, dir) => run(async () => { await api('POST', `projects/${id}/move`, { dir }); show(); });
   return [
     ...head('Proyectos', 'Abre un proyecto para cambiar sus textos y fotos con doble clic, sobre la propia web.',
-      h('a', { class: 'btn', href: '/?editar' }, 'Editar la portada'), button('Nuevo proyecto', create, 'main')),
+      h('a', { class: 'btn', href: link('/?editar') }, 'Editar la portada'), button('Nuevo proyecto', create, 'main')),
     ...content.categories.flatMap((c) => {
       const items = content.projects.filter((p) => p.category === c.id);
       return [h('h2', {}, c.listTitle), items.length ? h('ul', { class: 'items' }, items.map((p, i) => {
@@ -127,7 +130,7 @@ async function projects() {
         const off = p.hidden || !p.listed;
         return h('li', { class: off ? 'off' : '' }, h('img', { src: mediaUrl(media, p.cover.id, 512), alt: '', loading: 'lazy' }),
           h('div', {}, h('p', { class: 'name' }, name), h('p', { class: 'hint' }, p.hidden ? 'Oculto' : p.listed ? p.place || 'Visible' : 'Solo con enlace directo')),
-          h('div', { class: 'acts' }, h('a', { class: 'btn main', href: inEditor(p.path) }, 'Editar'),
+          h('div', { class: 'acts' }, h('a', { class: 'btn main', href: link(inEditor(p.path)) }, 'Editar'),
             i > 0 && button('↑', () => move(p.id, -1), '', { 'aria-label': `Subir ${name}`, title: 'Subir' }),
             i < items.length - 1 && button('↓', () => move(p.id, 1), '', { 'aria-label': `Bajar ${name}`, title: 'Bajar' }),
             button(off ? 'Mostrar' : 'Ocultar', () => setHidden('projects', p, !off)),
@@ -139,13 +142,13 @@ async function projects() {
 
 async function posts() {
   const { content, media, showPosts } = await api('GET', 'content');
-  const create = async () => { const r = await newPost(media); if (r) location.href = inEditor(r.path); };
+  const create = async () => { const r = await newPost(media); if (r) open(inEditor(r.path)); };
   const items = [...content.posts].sort((a, b) => b.date.localeCompare(a.date));
   return [
     ...head('Publicaciones', showPosts ? 'Noticias y novedades del estudio.' : 'La sección está apagada: puedes preparar publicaciones, pero la web no las muestra. Un administrador la activa en Ajustes.', button('Nueva publicación', create, 'main')),
     items.length ? h('ul', { class: 'items', style: 'margin-top:20px' }, items.map((p) => h('li', { class: p.hidden ? 'off' : '' }, h('img', { src: mediaUrl(media, p.cover.id, 512), alt: '', loading: 'lazy' }),
       h('div', {}, h('p', { class: 'name' }, p.title), h('p', { class: 'hint' }, `${dayText(p.date)}${p.hidden ? ', oculta' : ''}`)),
-      h('div', { class: 'acts' }, h('a', { class: 'btn main', href: inEditor(`/publicaciones/${p.slug}`) }, 'Editar'),
+      h('div', { class: 'acts' }, h('a', { class: 'btn main', href: link(inEditor(`/publicaciones/${p.slug}`)) }, 'Editar'),
         button(p.hidden ? 'Mostrar' : 'Ocultar', () => setHidden('posts', p, !p.hidden)), button('Borrar', () => removeItem('posts', p, p.title), 'danger')))))
       : h('p', { class: 'empty' }, 'Todavía no hay publicaciones. Crea la primera con un título, un texto y sus fotos.'),
   ];
@@ -182,7 +185,7 @@ async function requests() {
       due(r) ? h('span', { class: 'pill due' }, 'Toca seguimiento') : h('span'), h('span', { class: `pill${r.status === 'nueva' ? ' new' : ''}` }, cap(r.status))),
     h('div', { class: 'in' }, h('p', { class: 'msg' }, r.message),
       h('p', {}, h('a', { href: `mailto:${encodeURIComponent(r.email)}` }, r.email)),
-      r.notifyError && h('p', { class: 'err' }, 'El aviso por email o a la hoja de Google no llegó a enviarse. La solicitud está guardada aquí.'),
+      r.notifyError && h('p', { class: 'err' }, 'El aviso por email no llegó a enviarse. La solicitud está guardada aquí.'),
       h('div', { class: 'two' }, field('Estado', status), field('Próximo seguimiento', next)), field('Notas', notes, 'Se guardan al salir del cuadro.'),
       h('div', {}, button('Borrar solicitud', async () => {
         if (!(await ask('¿Borrar esta solicitud?', `Se borrará el mensaje de ${r.name}. No se puede deshacer.`, 'Borrar solicitud', true))) return;
@@ -209,9 +212,10 @@ function userForm(u) {
       field(u ? 'Contraseña nueva' : 'Contraseña', password, u ? 'Déjala vacía para no cambiarla.' : 'Al menos 10 caracteres. Dásela en persona o por teléfono.'),
       h('label', { class: 'check' }, see, 'Mostrar la contraseña'), field('Permisos', role),
       h('label', { class: 'check' }, inbox, 'Puede ver las solicitudes del formulario (los administradores siempre pueden)')],
-    submit: () => {
+    submit: async () => {
       const body = { name: name.value, role: role.value, seesRequests: inbox.checked };
-      return u ? api('PATCH', `users/${u.id}`, { ...body, ...(password.value ? { password: password.value } : {}) }) : api('POST', 'users', { ...body, username: username.value, password: password.value });
+      if (u) return api('PATCH', `users/${u.id}`, { ...body, ...(password.value ? { secret: await newSecret(u.username, password.value) } : {}) });
+      return api('POST', 'users', { ...body, username: username.value, secret: await newSecret(username.value, password.value) });
     },
   });
 }
@@ -228,12 +232,12 @@ async function users() {
 
 // Ajustes ---------------------------------------------------------------------
 async function settings() {
-  const { settings: s, mailReady } = await api('GET', 'settings');
+  const { settings: s } = await api('GET', 'settings');
   const wa = h('input', { type: 'checkbox', checked: s.showWhatsapp });
   const postsOn = h('input', { type: 'checkbox', checked: s.showPosts });
   const phone = h('input', { type: 'tel', value: s.whatsapp, inputmode: 'tel' });
   const mail = h('input', { type: 'email', value: s.notifyEmail });
-  const sheet = h('input', { type: 'url', value: s.sheetsUrl, placeholder: 'https://script.google.com/macros/s/…/exec' });
+  const site = h('input', { type: 'url', value: s.siteUrl });
   const error = h('p', { class: 'err', role: 'alert' });
   let touched = false;
   leave = async () => !touched || ask('Tienes ajustes sin guardar', 'Si sales ahora se perderán.', 'Salir sin guardar', true);
@@ -243,23 +247,28 @@ async function settings() {
       ev.preventDefault();
       error.textContent = '';
       try {
-        await api('PATCH', 'settings', { showWhatsapp: wa.checked, showPosts: postsOn.checked, whatsapp: phone.value, notifyEmail: mail.value, sheetsUrl: sheet.value });
+        await api('PATCH', 'settings', { showWhatsapp: wa.checked, showPosts: postsOn.checked, whatsapp: phone.value, notifyEmail: mail.value, siteUrl: site.value });
         touched = false;
-        toast('Ajustes guardados.');
+        toast('Ajustes guardados. En un minuto se verán en la web.');
       } catch (err) { error.textContent = err.message; }
     },
   }, h('label', { class: 'check' }, postsOn, 'Mostrar la sección Publicaciones en la web y en el menú'),
   h('label', { class: 'check' }, wa, 'Mostrar un botón flotante de WhatsApp'),
   field('Teléfono de WhatsApp', phone, 'Con prefijo y sin el signo +. También se usa en los enlaces del pie.'),
-  field('Email para avisos de solicitudes', mail, mailReady ? 'Recibirás un correo con cada mensaje del formulario.' : 'Falta la clave del servicio de correo en el servidor (RESEND_API_KEY). Mientras tanto, las solicitudes se guardan en el panel.'),
-  field('Hoja de Google', sheet, 'Dirección de tu Apps Script si quieres copiar cada solicitud a una hoja. Las instrucciones están en el archivo README.'),
+  field('Email para avisos de solicitudes', mail, 'Recibirás un correo con cada mensaje del formulario. Vacío para no recibirlos.'),
+  field('Dirección de la web', site, 'Cámbiala solo cuando GitHub Pages ya funcione con tu dominio.'),
   error, h('button', { class: 'main' }, 'Guardar ajustes'))];
 }
 
 // Copias ------------------------------------------------------------------------
+const saveCopy = () => run(async () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(await api('GET', 'backup'), null, 1)], { type: 'application/json' }));
+  h('a', { href: url, download: `copia-arm-studio-${new Date().toISOString().slice(0, 10)}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
 async function backups() {
-  const { versions } = await api('GET', 'versions');
-  return [...head('Copias', 'Cada vez que alguien guarda se conserva cómo estaba la web antes. Se guardan las últimas 60 versiones.', h('a', { class: 'btn main', href: '/api/backup', download: true }, 'Descargar copia completa')),
+  const { versions, zip } = await api('GET', 'versions');
+  return [...head('Copias', 'Cada vez que alguien guarda se conserva cómo estaba la web antes. Se guardan las últimas 60 versiones.', h('a', { class: 'btn', href: zip }, 'Descargar la web y las fotos'), button('Descargar textos y solicitudes', saveCopy, 'main')),
     versions.length ? h('ul', { class: 'items plain', style: 'margin-top:20px' }, versions.map((v) => h('li', {}, h('div', {}, h('p', { class: 'name' }, `Antes de: ${v.summary}`), h('p', { class: 'hint' }, `${when(v.date)}, ${v.who}`)),
       h('div', { class: 'acts' }, button('Recuperar', async () => {
         if (!(await ask('¿Volver a esta versión?', `Los textos, las fotos y los proyectos quedarán como estaban el ${when(v.date)}. La versión actual también se guarda, así que podrás volver a ella.`, 'Recuperar versión'))) return;
@@ -279,7 +288,7 @@ async function account() {
       ev.preventDefault();
       error.textContent = '';
       try {
-        await api('POST', 'password', { current: current.value, password: next.value });
+        await api('POST', 'password', { current: await secret(user.username, current.value), secret: await newSecret(user.username, next.value) });
         ev.target.reset();
         toast('Contraseña cambiada.');
       } catch (err) { error.textContent = err.message; }
@@ -292,4 +301,4 @@ if (me) {
   user = me.user;
   if (user) start();
   else gate(me.needsSetup);
-}
+} else if (!app.querySelector('form')) app.append(h('main', { class: 'gate' }, h('p', {}, 'El panel no responde. Recarga la página en un momento.')));

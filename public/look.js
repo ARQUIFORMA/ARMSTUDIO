@@ -1,5 +1,4 @@
-// Aspecto que se puede cambiar desde el editor. Lo usan el servidor y el navegador.
-export const fontUrl = (file) => `/fonts/${file}`;
+// Aspecto que se puede cambiar desde el editor. Lo usan Google y el navegador.
 
 /** Grupos de textos que comparten tipografía en el diseño original. */
 export const ROLES = {
@@ -15,8 +14,8 @@ const FORMATS = { woff2: 'woff2', woff: 'woff', ttf: 'truetype', otf: 'opentype'
 
 /** Las originales conservan su nombre; el resto usa uno propio para no chocar con las del ordenador. */
 export const family = (font) => (font.original ? font.name : `arm-${font.id}`);
-export const faceCss = (font) => (font.original ? '' : font.faces.map((f) =>
-  `@font-face{font-family:"${family(font)}";src:url(${fontUrl(f.file)}) format("${FORMATS[f.file.split('.').pop()]}");font-weight:${f.weight};font-style:${f.style};font-display:swap}`).join(''));
+export const faceCss = (font, base = '') => (font.original ? '' : font.faces.map((f) =>
+  `@font-face{font-family:"${family(font)}";src:url(${f.src ?? `${base}/fonts/${f.file}`}) format("${FORMATS[f.file.split('.').pop()]}");font-weight:${f.weight};font-style:${f.style};font-display:swap}`).join(''));
 
 export function rolesCss(roles, fonts) {
   const vars = Object.entries(roles).filter(([role, id]) => ROLES[role] && fonts[id])

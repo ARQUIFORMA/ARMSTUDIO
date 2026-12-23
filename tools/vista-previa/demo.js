@@ -1,12 +1,12 @@
 // Vista previa sin servidor: ejecuta las mismas plantillas y el mismo editor en el navegador.
 // Los cambios viven en la memoria de esta pestaña.
-import { createRenderer, projectPath, postPath } from './lib/render.js';
-import { applyChanges, createPost, createProject, fontInUse, moveProject, removeItem } from './lib/content.js';
+import { createRenderer, projectPath, postPath } from './render.js';
+import { applyChanges, createPost, createProject, fontInUse, moveProject, removeItem } from './content.js';
 
 const load = async (f) => (await fetch(f)).json();
 const [seed, media, fonts] = await Promise.all(['content', 'media', 'fonts'].map((f) => load(`data/${f}.json`)));
 let content = seed;
-let settings = { showWhatsapp: false, whatsapp: '34633311337', showPosts: false, notifyEmail: '', sheetsUrl: '' };
+let settings = { showWhatsapp: false, whatsapp: '34633311337', showPosts: false, notifyEmail: '', siteUrl: 'https://arquiforma.github.io/ARMSTUDIO' };
 const user = { id: 'demo', name: 'Vista previa', username: 'vista-previa', role: 'admin', seesRequests: true };
 const users = [user];
 let versions = [];
@@ -19,42 +19,36 @@ const keep = (next, summary) => {
   versions.unshift({ id: crypto.randomUUID(), date: new Date().toISOString(), who: user.name, summary, content });
   content = next;
 };
-async function api(method, url, body) {
-  const [, name, id, action] = url.pathname.match(/\/api\/([\w]+)(?:\/([\w-]+))?(?:\/([\w]+))?/);
-  const json = typeof body === 'string' ? JSON.parse(body) : {};
+async function api({ method, path: route, body: json = {}, data }) {
+  const url = new URL(route, 'https://demo.invalid/');
+  const bytes = data && Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  const [, name, id, action] = url.pathname.match(/\/([\w]+)(?:\/([\w-]+))?(?:\/([\w]+))?/);
   switch (`${method} ${name}${action ? `/${action}` : ''}`) {
     case 'GET me': return { user };
-    case 'GET content': return { content, media, showPosts: settings.showPosts };
+    case 'GET content': return { content, media, fonts, settings, user, showPosts: settings.showPosts };
     case 'POST changes': keep(applyChanges(content, media, json.changes, fonts), `${json.changes.length} cambios en la web`); return { content };
     case 'POST media': {
       const list = (k) => url.searchParams.get(k).split(',').map(Number);
       const sizes = list('sizes');
       const mid = `u${crypto.randomUUID().slice(0, 12)}`;
-      const type = new Uint8Array(await body.slice(0, 1).arrayBuffer())[0];
+      const [type] = bytes;
       const [ext, mime] = { 82: ['webp', 'image/webp'], 255: ['jpg', 'image/jpeg'] }[type] ?? ['png', 'image/png'];
       let at = 0;
-      list('lengths').forEach((n, i) => { files[`${mid}-${sizes[i]}.${ext}`] = URL.createObjectURL(body.slice(at, at += n, mime)); });
+      list('lengths').forEach((n, i) => { files[`${mid}-${sizes[i]}.${ext}`] = URL.createObjectURL(new Blob([bytes.slice(at, at += n)], { type: mime })); });
       media[mid] = { w: list('w')[0], h: list('h')[0], sizes, ext, date: new Date().toISOString() };
       return { id: mid, media: media[mid] };
     }
     case 'POST fonts': {
-      if (id) throw new Error('Traer tipografías de Google Fonts necesita el servidor. Aquí puedes probar a subir un archivo.');
-      const tag = new TextDecoder('latin1').decode(await body.slice(0, 4).arrayBuffer());
-      const ext = { wOF2: 'woff2', wOFF: 'woff', OTTO: 'otf', true: 'ttf', '\0\x01\0\0': 'ttf' }[tag];
-      if (!ext) throw new Error('Ese archivo no es una tipografía WOFF2, WOFF, TTF u OTF.');
-      const q = url.searchParams;
-      const old = Object.values(fonts).find((f) => f.name === q.get('name'));
+      const old = Object.values(fonts).find((f) => f.name === json.name);
       if (old && !old.custom) throw new Error(`«${old.name}» ya está en la lista.`);
-      const font = old ?? { id: `fuente-${crypto.randomUUID().slice(0, 6)}`, name: q.get('name'), custom: true, faces: [] };
-      const file = `${crypto.randomUUID()}.${ext}`;
-      files[file] = await new Promise((done) => {
-        const reader = new FileReader();
-        reader.onload = () => done(reader.result);
-        reader.readAsDataURL(body);
-      });
-      font.faces.push({ file, weight: q.get('weight'), style: q.get('style') });
+      const font = old ?? { id: `fuente-${crypto.randomUUID().slice(0, 6)}`, name: json.name, custom: true, faces: [] };
+      for (const f of json.faces) {
+        const ext = { wOF2: 'woff2', wOFF: 'woff', OTTO: 'otf', true: 'ttf', '\0\x01\0\0': 'ttf' }[atob(f.data).slice(0, 4)];
+        if (!ext) throw new Error('Ese archivo no es una tipografía WOFF2, WOFF, TTF u OTF.');
+        font.faces.push({ file: `${crypto.randomUUID()}.${ext}`, weight: f.weight, style: f.style, src: `data:font/${ext};base64,${f.data}` });
+      }
       fonts[font.id] = font;
-      return { font };
+      return { font: structuredClone(font) };
     }
     case 'DELETE fonts':
       if (fontInUse(content, id)) throw new Error('Esa tipografía se está usando en la web. Cámbiala antes de borrarla.');
@@ -73,9 +67,10 @@ async function api(method, url, body) {
     case 'PATCH requests': { const r = requests.find((x) => x.id === id); Object.assign(r, json); return { request: r }; }
     case 'DELETE requests': requests = requests.filter((x) => x.id !== id); return {};
     case 'GET users': return { users };
-    case 'GET settings': return { settings, mailReady: true };
+    case 'GET settings': return { settings };
     case 'PATCH settings': settings = { ...settings, ...json, whatsapp: json.whatsapp.replace(/\D/g, '') }; return { settings };
-    case 'GET versions': return { versions };
+    case 'GET versions': return { versions, zip: 'https://github.com/ARQUIFORMA/ARMSTUDIO' };
+    case 'GET backup': return { copia: { content, media, fonts, settings, solicitudes: requests } };
     case 'POST versions/restore': keep(versions.find((v) => v.id === id).content, 'Recuperar una versión anterior'); return {};
     default: throw new Error('Esto necesita el servidor. En la vista previa no está disponible.');
   }
@@ -84,13 +79,12 @@ async function api(method, url, body) {
 window.demo = {
   get path() { return path; },
   file: (id, size, ext) => files[`${id}-${size}.${ext}`] ?? `m/${media[id].f}`,
-  font: (file) => files[file] ?? `f/${file}`,
   go,
-  fetch: async (url, { method = 'GET', body } = {}) => {
+  fetch: async (_url, { body }) => {
     try {
-      return Response.json(await api(method, new URL(url, 'https://demo.invalid/'), body));
+      return Response.json({ ...await api(JSON.parse(body)), status: 200 });
     } catch (err) {
-      return Response.json({ error: err.message }, { status: err.status ?? 400 });
+      return Response.json({ error: err.message, status: err.status ?? 400 });
     }
   },
 };
@@ -100,15 +94,13 @@ const PANEL = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta 
 
 function go(to) {
   const url = new URL(to, 'https://demo.invalid/');
-  path = decodeURIComponent(url.pathname).normalize('NFC');
+  path = decodeURIComponent(url.pathname).normalize('NFC').replace(/(.)\/$/, '$1');
   const edit = url.searchParams.has('editar');
   let html = PANEL;
   if (path !== '/panel') {
-    const r = createRenderer({ content, media, fonts, settings, edit, user: edit ? user : null, origin: '', version: 'demo' });
-    const project = content.projects.find((p) => projectPath(p) === path && r.visible(p));
-    const post = content.posts.find((p) => postPath(p) === path && r.visible(p));
-    html = path === '/' ? r.homePage() : path === '/proyectos' ? r.listing() : path === '/publicaciones' ? r.postsPage() : project ? r.projectPage(project) : post ? r.postPage(post) : r.notFound();
-    html = html.replace(/<link rel="(?:canonical|preload|icon)"[^>]*>/g, '').replace(/(href|src)="\/(?:panel\/)?([\w-]+)\.(css|js)\?v=demo"/g, '$1="$3/$2.$3"');
+    const r = createRenderer({ content, media, fonts, settings, edit, user: edit ? user : null, api: 'demo', version: 'demo' });
+    html = r.pageAt(path).replace(/<link rel="(?:canonical|preload|icon)"[^>]*>/g, '').replace(/(href|src)="\/(?:panel\/)?([\w-]+)\.(css|js)\?v=demo"/g, '$1="$3/$2.$3"').replaceAll('url(/fonts/', 'url(f/');
+    if (edit) html = html.replace('</body>', '<script type="module" src="js/editor.js"></script></body>');
   }
   frame.srcdoc = html.replace('<head>', '<head><script>window.demo=parent.demo;window.fetch=demo.fetch</script>');
   frame.onload = () => ready(url.hash);

@@ -1,14 +1,14 @@
-@font-face{font-family:Jost;src:url(/fonts/jost.woff2) format("woff2");font-weight:300 700;font-display:swap}
-@font-face{font-family:"DM Serif Display";src:url(/fonts/dmserif.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:Raleway;src:url(/fonts/raleway-400.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:Raleway;src:url(/fonts/raleway-500.woff2) format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:Raleway;src:url(/fonts/raleway-600.woff2) format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:Inter;src:url(/fonts/inter-300.woff2) format("woff2");font-weight:300;font-display:swap}
-@font-face{font-family:Inter;src:url(/fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Inter Variable";src:url(/fonts/inter-variable.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:Cormorant;src:url(/fonts/cormorant.woff2) format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:Mulish;src:url(/fonts/mulish.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:Switzer;src:url(/fonts/switzer-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Jost;src:url(fonts/jost.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:"DM Serif Display";src:url(fonts/dmserif.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Raleway;src:url(fonts/raleway-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Raleway;src:url(fonts/raleway-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Raleway;src:url(fonts/raleway-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-300.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter Variable";src:url(fonts/inter-variable.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Cormorant;src:url(fonts/cormorant.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Mulish;src:url(fonts/mulish.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Switzer;src:url(fonts/switzer-400.woff2) format("woff2");font-weight:400;font-display:swap}
 
 :root{
   --jost:Jost;--dmserif:"DM Serif Display";--raleway:Raleway;--inter:Inter;--inter-var:"Inter Variable";--cormorant:Cormorant;--mulish:Mulish;--switzer:Switzer;

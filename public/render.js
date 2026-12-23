@@ -1,5 +1,5 @@
 // Plantillas públicas. Con `edit` activo añaden los atributos que usa el editor visual.
-import { faceCss, itemStyle, rolesCss } from '../public/look.js';
+import { faceCss, itemStyle, rolesCss } from './look.js';
 
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -15,14 +15,14 @@ const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="f
 export const fileUrl = (id, size, ext) => `/media/${id}-${size}.${ext}`;
 export const projectPath = (p) => p.path;
 export const postPath = (p) => `/publicaciones/${p.slug}`;
-export const mediaUrl = (media, id, width) => {
+const mediaUrl = (media, id, width) => {
   const m = media[id];
   if (!m) return '';
   const size = m.sizes.find((s) => s >= width) ?? m.sizes.at(-1);
   return fileUrl(id, size, m.ext);
 };
 
-export function createRenderer({ content, media, fonts, settings, edit, user, origin, version }) {
+export function createRenderer({ content, media, fonts, settings, edit, user, origin = '', base = '', api = '', version }) {
   const { site, home, footer, categories, projects, posts, blog, style } = content;
   const visible = (x) => edit || !x.hidden;
   const e = (path) => (edit ? ` data-e="${esc(path)}"` : '');
@@ -38,13 +38,13 @@ export function createRenderer({ content, media, fonts, settings, edit, user, or
   // Solo se cargan las tipografías que usa la web; en el editor, todas (el navegador baja las que muestra).
   const fontsCss = () => {
     const used = new Set([...Object.values(style.roles), ...Object.values(style.items).map((x) => x.font)]);
-    return (edit ? Object.values(fonts) : [...used].map((id) => fonts[id]).filter(Boolean)).map(faceCss).join('') + rolesCss(style.roles, fonts);
+    return (edit ? Object.values(fonts) : [...used].map((id) => fonts[id]).filter(Boolean)).map((f) => faceCss(f, base)).join('') + rolesCss(style.roles, fonts);
   };
 
   const img = (image, { sizes = '100vw', alt = '', eager = false, path = '' } = {}) => {
     const m = media[image?.id];
     if (!m) return `<img class="ph" alt="" width="4" height="3"${path ? e(path) : ''}>`;
-    const url = (s) => fileUrl(image.id, s, m.ext);
+    const url = (s) => base + fileUrl(image.id, s, m.ext);
     const last = m.sizes.at(-1);
     const pos = image.pos ? ` style="object-position:${esc(image.pos)}"` : '';
     return `<img src="${url(last)}" srcset="${m.sizes.map((s) => `${url(s)} ${s}w`).join(', ')}" sizes="${sizes}" width="${m.w}" height="${m.h}" alt="${esc(image.alt || alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"${pos}${path ? `${e(path)}${edit ? ` data-img='${esc(JSON.stringify(image))}'` : ''}` : ''}>`;
@@ -63,7 +63,7 @@ export function createRenderer({ content, media, fonts, settings, edit, user, or
       <a href="/#inicio">${T('span', 'site.navHome', site.navHome)}</a>
       <a href="/#nosotros">${T('span', 'site.navAbout', site.navAbout)}</a>
       <a href="/proyectos" data-phone-href="/#proyectos">${T('span', 'site.navProjects', site.navProjects)}</a>
-      ${postsOn ? `<a href="/publicaciones">${T('span', 'site.navPosts', site.navPosts)}</a>` : ''}
+      ${postsOn ? `<a href="/publicaciones/">${T('span', 'site.navPosts', site.navPosts)}</a>` : ''}
     </nav>
     <a class="cta" href="/#contacto">${T('span', 'site.navContact', site.navContact)}${icon('arrow')}</a>
   </div>
@@ -72,7 +72,7 @@ export function createRenderer({ content, media, fonts, settings, edit, user, or
   const foot = () => {
     // El símbolo © es el acceso discreto al panel.
     const copy = footer.copyright;
-    const c = !edit && copy.startsWith('©') ? `<a class="door" href="/panel" rel="nofollow" aria-label="Acceso privado">©</a>${esc(copy.slice(1))}` : esc(copy);
+    const c = !edit && copy.startsWith('©') ? `<a class="door" href="/panel/" rel="nofollow" aria-label="Acceso privado">©</a>${esc(copy.slice(1))}` : esc(copy);
     return `
 <footer class="foot">
   <div class="foot-in">
@@ -104,34 +104,38 @@ export function createRenderer({ content, media, fonts, settings, edit, user, or
 ${settings.showWhatsapp ? `<a class="wa" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">${icon('whatsapp')}</a>` : ''}`;
   };
 
+  // La web puede vivir en una carpeta (usuario.github.io/web): los enlaces internos la llevan delante.
+  const inFolder = (html) => (edit || !base ? html : html.replace(/<a\b[^>]*>/g, (a) => a.replace(/(\s(?:data-phone-)?href=")\/(?!\/)/g, `$1${base}/`)));
+  // La dirección de pruebas de GitHub no debe competir en Google con el dominio de verdad.
+  const indexable = !/\.github\.io(\/|$)/.test(origin);
+
   const page = ({ title, description = site.description, path, body, cls = '', image = site.share, status = '' }) => {
     const share = mediaUrl(media, image.id, 1200);
-    return `<!doctype html>
+    return inFolder(`<!doctype html>
 <html lang="es"${edit ? ' class="editing"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description.slice(0, 300))}">
-${status || edit ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(origin + encodeURI(path))}">`}
+${status || edit || !indexable ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(origin + encodeURI(path))}">`}
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description.slice(0, 300))}">
 <meta property="og:image" content="${esc(origin + share)}">
-<link rel="icon" href="${mediaUrl(media, site.logo.id, 512)}" media="(prefers-color-scheme: light)">
-<link rel="icon" href="${mediaUrl(media, site.share.id, 512)}" media="(prefers-color-scheme: dark)">
-<link rel="preload" href="/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=${version}">
+<link rel="icon" href="${base}${mediaUrl(media, site.logo.id, 512)}" media="(prefers-color-scheme: light)">
+<link rel="icon" href="${base}${mediaUrl(media, site.share.id, 512)}" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="${base}/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${base}/site.css?v=${version}">
 <style id="look">${fontsCss()}</style>
-${edit ? `<link rel="stylesheet" href="/panel/ui.css?v=${version}"><link rel="stylesheet" href="/editor.css?v=${version}">` : `<script src="/start.js?v=${version}"></script>`}
+${edit ? `<link rel="stylesheet" href="${base}/panel/ui.css?v=${version}"><link rel="stylesheet" href="${base}/editor.css?v=${version}">` : `<script src="${base}/start.js?v=${version}"></script>`}
 </head>
 <body class="${cls}">
 <a class="skip" href="#contenido">Saltar al contenido</a>
 ${body}
-${edit ? `<script type="application/json" id="editor-data">${JSON.stringify({ content, user, media, fonts }).replace(/</g, '\\u003c')}</script>
-<script type="module" src="/editor.js?v=${version}"></script>` : `<script src="/site.js?v=${version}" defer></script>`}
+${edit ? `<script type="application/json" id="editor-data">${JSON.stringify({ content, user, media, fonts }).replace(/</g, '\\u003c')}</script>` : `<script src="${base}/site.js?v=${version}" defer></script>`}
 </body>
-</html>`;
+</html>`);
   };
 
   const quote = () => {
@@ -172,7 +176,7 @@ ${nav()}
 <section id="contacto" class="contact${flip(style.flip.contact)}">
   <div class="contact-form">
     <div class="contact-text">${T('h2', 'home.contactTitle', home.contactTitle, 'rise')}${T('p', 'home.contactText', home.contactText, 'rise late')}</div>
-    <form action="/api/contacto" method="post" novalidate>
+    <form data-api="${esc(api)}" novalidate>
       <label><span class="sr">${esc(home.formName)}</span><input name="nombre" type="text" placeholder="${esc(home.formName)}" autocomplete="name" maxlength="120" required${e('home.formName')}></label>
       <label><span class="sr">${esc(home.formEmail)}</span><input name="email" type="email" placeholder="${esc(home.formEmail)}" autocomplete="email" maxlength="200" required${e('home.formEmail')}></label>
       <label><span class="sr">${esc(home.formMessage)}</span><textarea name="mensaje" placeholder="${esc(home.formMessage)}" maxlength="5000" required${e('home.formMessage')}></textarea></label>
@@ -243,12 +247,13 @@ ${edit ? `<button type="button" class="ed-add" data-add="${base}.gallery">+ Aña
     });
   };
 
-  const day = (d) => new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(d));
+  const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const day = (d) => { const [y, m, n] = d.split('-').map(Number); return `${n} de ${MONTHS[m - 1]} de ${y}`; };
 
   const postsPage = () => {
     const items = posts.filter(visible).sort((a, b) => b.date.localeCompare(a.date));
     return page({
-      title: `Publicaciones | ${site.title}`, path: '/publicaciones', cls: 'list', body: `${nav()}
+      title: `Publicaciones | ${site.title}`, path: '/publicaciones/', cls: 'list', body: `${nav()}
 <main id="contenido"><section class="group"><div>${T('h1', 'blog.title', blog.title)}
 ${items.map((p) => card(postPath(p), p.cover, `posts.${p.id}.cover`, p.title, `posts.${p.id}.title`, p.excerpt, `posts.${p.id}.excerpt`, p, 'posts')).join('') || '<p class="none">Todavía no hay publicaciones.</p>'}
 ${edit ? '<button type="button" class="ed-add" data-new="posts">+ Nueva publicación</button>' : ''}</div></section></main>${foot()}`,
@@ -272,5 +277,31 @@ ${edit ? `<button type="button" class="ed-add" data-add="${base}.photos">+ Añad
 <main id="contenido"><h1>No encontramos esta página</h1><p>Puede que la dirección haya cambiado.</p><a href="/proyectos">Ver proyectos</a></main>${foot()}`,
   });
 
-  return { homePage, listing, projectPage, postsPage, postPage, notFound, visible };
+  /** Todas las páginas públicas: {ruta del archivo: contenido}. GitHub Pages sirve /x desde x.html. */
+  const files = () => {
+    const shown = projects.filter(visible);
+    const news = postsOn ? posts.filter(visible) : [];
+    const paths = ['/', '/proyectos', ...shown.map(projectPath), ...(postsOn ? ['/publicaciones/', ...news.map(postPath)] : [])];
+    return {
+      'index.html': homePage(),
+      'proyectos.html': listing(),
+      '404.html': notFound(),
+      ...Object.fromEntries(shown.map((p) => [`${projectPath(p).slice(1)}.html`, projectPage(p)])),
+      ...(postsOn ? { 'publicaciones/index.html': postsPage(), ...Object.fromEntries(news.map((p) => [`${postPath(p).slice(1)}.html`, postPage(p)])) } : {}),
+      'robots.txt': `User-agent: *\nAllow: /\nDisallow: ${base}/panel/\n\nSitemap: ${origin}/sitemap.xml\n`,
+      'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `<url><loc>${esc(origin + encodeURI(p))}</loc></url>`).join('\n')}\n</urlset>\n`,
+    };
+  };
+
+  /** Página de una ruta de la web, para el editor. */
+  const pageAt = (path) => {
+    if (path === '/') return homePage();
+    if (path === '/proyectos') return listing();
+    if (path === '/publicaciones') return postsPage();
+    const project = projects.find((p) => projectPath(p) === path && visible(p));
+    const post = posts.find((p) => postPath(p) === path && visible(p));
+    return project ? projectPage(project) : post ? postPage(post) : notFound();
+  };
+
+  return { files, pageAt };
 }
