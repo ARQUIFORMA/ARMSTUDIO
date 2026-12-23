@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /ARMSTUDIO/panel/
+
+Sitemap: https://arquiforma.github.io/ARMSTUDIO/sitemap.xml
