@@ -296,9 +296,11 @@ async function account() {
   }, field('Contraseña actual', current), field('Contraseña nueva', next, 'Al menos 10 caracteres. Se cerrará la sesión en tus otros dispositivos.'), error, h('button', { class: 'main' }, 'Cambiar contraseña'))];
 }
 
-const me = await run(() => api('GET', 'me'));
-if (me) {
+try {
+  const me = await api('GET', 'me');
   user = me.user;
   if (user) start();
   else gate(me.needsSetup);
-} else if (!app.querySelector('form')) app.append(h('main', { class: 'gate' }, h('p', {}, 'El panel no responde. Recarga la página en un momento.')));
+} catch (err) {
+  app.replaceChildren(h('main', { class: 'gate' }, h('p', { role: 'alert' }, err.message)));
+}

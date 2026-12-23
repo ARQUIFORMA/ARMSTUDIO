@@ -44,7 +44,7 @@ export async function newSecret(username, password) {
 
 /** Llama a la aplicación web de Google. Siempre es un POST sin cabeceras propias, lo único que Google acepta desde otra web. */
 export async function api(method, path, body) {
-  if (!API) throw new ApiError('La web todavía no está conectada con Google. Sigue los pasos de INSTALAR.md.', 0);
+  if (!API) throw new ApiError('La web todavía no está conectada con Google. Sigue los pasos de la guía de instalación.', 0);
   const raw = body instanceof Blob;
   let data;
   try {
